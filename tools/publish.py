@@ -339,6 +339,8 @@ def main():
     ap.add_argument("--html", help="נתיב לקובץ ה-HTML של הסיכום")
     ap.add_argument("--pdf", help="נתיב ל-PDF (אם אין – יופק מהעמוד)")
     ap.add_argument("--id", help="מזהה ידני (ברירת מחדל: תאריך-סוג[-שעה])")
+    ap.add_argument("--source", help="slug של הארטיפקט המקורי (למניעת כפילויות)")
+    ap.add_argument("--source-version", help="גרסת הארטיפקט המקורי")
     ap.add_argument("--rebuild", action="store_true")
     a = ap.parse_args()
 
@@ -355,7 +357,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     item = {"id": bid, "type": a.type, "type_label": TYPES[a.type]["label"], "date": a.date,
             "time": a.time or "", "title": a.title.strip(), "summary": (a.summary or "").strip(),
-            "published_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
+            "published_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+            "source": a.source or "", "source_version": a.source_version or ""}
 
     raw = Path(a.html).read_text(encoding="utf-8")
     has_pdf_src = bool(a.pdf and Path(a.pdf).exists())
