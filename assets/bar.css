@@ -18,3 +18,10 @@
 .mm-foot a{color:#e6b84c!important;text-decoration:none!important}
 @media (max-width:420px){.mm-brand span{font-size:16px}.mm-brand img{height:32px}.mm-link{padding:10px 8px;font-size:15px}}
 @media print{.mm-bar{position:static;box-shadow:none}.mm-nav{display:none}}
+.mm-wm{display:flex;flex-direction:column;gap:3px;direction:ltr;text-align:left}
+.mm-wm b{font:700 18px/1 Rubik,system-ui,sans-serif;letter-spacing:.08em;color:#e6b84c}
+.mm-wm i{font:600 12px/1 Rubik,system-ui,sans-serif;font-style:normal;letter-spacing:.16em;color:#c9cdd6}
+.mm-brand span.mm-wm{font:inherit;letter-spacing:normal}
+.mm-foot .mm-disc{background:#141922;border:1px solid #2a2f3a;border-inline-start:4px solid #e6b84c;border-radius:10px;padding:14px 16px;color:#e8e3d6;font-size:15.5px}
+.mm-foot .mm-disc b{color:#e6b84c}
+@media (max-width:420px){.mm-wm b{font-size:16px}}

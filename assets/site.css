@@ -16,7 +16,8 @@ a{color:inherit}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#e6b84c}
 .brand img{height:44px;width:auto;display:block}
 .wm{font:700 21px/1 Rubik,system-ui,sans-serif;letter-spacing:.09em;direction:ltr}
-.by{font:500 15px/1 Rubik,system-ui,sans-serif;color:#c9cdd6;letter-spacing:.06em;direction:ltr}
+.wmb{display:flex;flex-direction:column;gap:5px;direction:ltr;text-align:left}
+.by{font:600 13px/1 Rubik,system-ui,sans-serif;color:#c9cdd6;letter-spacing:.16em}
 
 .hero{padding:34px 0 10px}
 .kick{margin:0;font:600 15px/1.4 Rubik,sans-serif;color:var(--gold);letter-spacing:.02em}
@@ -61,6 +62,7 @@ a{color:inherit}
 .empty{margin:30px 0;color:var(--mut)}
 
 .foot{margin-top:48px;background:#0b0e13;color:#c9cdd6;padding:26px 0 calc(26px + env(safe-area-inset-bottom,0px))}
-.foot p{margin:0 0 8px;font-size:15px;line-height:1.6}
+.foot p{margin:0 0 12px;font-size:15.5px;line-height:1.65}
+.foot p b{color:#e6b84c}
 .foot .own{color:#e6b84c;font-weight:600;direction:ltr;text-align:right}
-@media (max-width:420px){.by{display:none}.card .hit{padding-inline-end:78px}}
+@media (max-width:420px){.wm{font-size:19px}.card .hit{padding-inline-end:78px}}

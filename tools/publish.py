@@ -33,6 +33,8 @@ TYPES = {
     "weekly-prep":   {"label": "הכנה לשבוע",   "last": "ההכנה לשבוע האחרונה"},
     "special":       {"label": "סקירה מיוחדת", "last": "הסקירה המיוחדת האחרונה"},
 }
+DISCLAIMER = ("שום דבר בסיכום זה אינו המלצה לפעולה ואינו ייעוץ השקעות. המידע הוא סקירת שוק כללית בלבד, "
+              "ואינו תחליף לייעוץ המותאם לנתונים ולצרכים של כל אדם. כל החלטה היא באחריות הקורא בלבד.")
 DAYS = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]  # weekday() 0=Monday
 
 e = lambda s: html.escape(str(s or ""), quote=True)
@@ -97,6 +99,11 @@ def clean_page(raw, item, has_pdf):
     for l in soup.find_all("link", href=True):
         if "fonts.googleapis.com" in l["href"] or "fonts.gstatic.com" in l["href"]:
             l.decompose()
+    # one brand only: the original MONEY MIND logo in the site bar, not the page's drawn icon
+    for h in soup.find_all("header", class_="brand"):
+        h.decompose()
+    for sp in soup.find_all(class_="logo"):
+        sp.decompose()
     for c in soup.find_all(string=lambda t: isinstance(t, Comment)):
         c.extract()
 
@@ -133,11 +140,11 @@ def clean_page(raw, item, has_pdf):
     pdf_btn = (f'<a class="mm-btn" href="briefing.pdf" download>'
                f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>PDF</a>') if has_pdf else ""
     bar = f"""<div class="mm-bar" dir="rtl" lang="he"><div class="mm-in">
-<a class="mm-brand" href="../../" aria-label="MONEY MIND – כל הסיכומים"><img src="../../assets/logo.png" alt=""><span>MONEY MIND</span></a>
+<a class="mm-brand" href="../../" aria-label="MONEY MIND – כל הסיכומים"><img src="../../assets/logo.png" alt=""><span class="mm-wm"><b>MONEY MIND</b><i>ELAD YAKOV</i></span></a>
 <nav class="mm-nav"><a class="mm-link" href="../../">כל הסיכומים</a>{pdf_btn}</nav>
 </div></div>"""
     foot = f"""<div class="mm-foot" dir="rtl" lang="he"><div class="mm-in">
-<p class="mm-disc">המידע בעמוד הוא סקירת שוק כללית ואינו מהווה ייעוץ השקעות, המלצה או תחליף לייעוץ המותאם לנתוניו של כל אדם.</p>
+<p class="mm-disc"><b>הבהרה:</b> {DISCLAIMER}</p>
 <p class="mm-own"><a href="../../">MONEY MIND</a> · © {dt.date.today().year} ELAD YAKOV</p>
 </div></div>"""
     body.insert(0, BeautifulSoup(bar, "html.parser"))
@@ -159,10 +166,16 @@ def _browser():
 def make_pdf(page_path, pdf_path):
     p, b = _browser()
     try:
-        pg = b.new_page(viewport={"width": 900, "height": 1200})
+        pg = b.new_page(viewport={"width": 820, "height": 1200}, color_scheme="light")
         pg.goto(page_path.resolve().as_uri(), wait_until="load")
-        pg.add_style_tag(content=".mm-bar{position:static!important}")
-        pg.wait_for_timeout(600)
+        pg.emulate_media(media="screen", color_scheme="light")
+        pg.add_style_tag(content=(
+            ".mm-bar{position:static!important;box-shadow:none!important}.mm-nav{display:none!important}"
+            ".pdfdl,#rf,#rfmsg{display:none!important}"
+            "section,article,table,tr,li,figure,.card,.kpi,.tile,.box,.fig,.chart,.deep,.leg{break-inside:avoid}"
+            "h1,h2,h3{break-after:avoid}.mm-foot{break-inside:avoid}"))
+        pg.evaluate("document.fonts.ready")
+        pg.wait_for_timeout(700)
         pg.pdf(path=str(pdf_path), format="A4", print_background=True,
                margin={"top": "12mm", "bottom": "12mm", "left": "10mm", "right": "10mm"})
     finally:
@@ -183,12 +196,13 @@ background:radial-gradient(900px 520px at 88% 8%,#1f3a2c 0%,rgba(31,58,44,0) 60%
 .top{{display:flex;align-items:center;gap:22px}}
 .top img{{height:112px}}
 .wm{{font:700 46px Rubik,sans-serif;letter-spacing:.08em;color:#e6b84c;direction:ltr}}
-.chip{{margin-top:48px;align-self:flex-start;font:600 30px Rubik,sans-serif;color:#0b0e13;background:#e6b84c;border-radius:999px;padding:8px 26px}}
+.nm{{font:600 24px Rubik,sans-serif;letter-spacing:.14em;color:#cfd3dc;direction:ltr;margin-top:6px}}
+.chip{{margin-top:40px;align-self:flex-start;font:600 30px Rubik,sans-serif;color:#0b0e13;background:#e6b84c;border-radius:999px;padding:8px 26px}}
 h1{{margin-top:22px;font:700 66px/1.12 Rubik,sans-serif;color:#fff}}
 p{{margin-top:18px;font:500 32px/1.35 Heebo,sans-serif;color:#cfd3dc;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 .bar{{position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,#3ccf8e,#e6b84c)}}
 </style></head><body><div class="wrap">
-<div class="top"><img src="{logo}" alt=""><div class="wm">MONEY MIND</div></div>
+<div class="top"><img src="{logo}" alt=""><div><div class="wm">MONEY MIND</div><div class="nm">ELAD YAKOV</div></div></div>
 <div class="chip">{e(item['type_label'])}</div>
 <h1>{e(when)}</h1>
 <p>{e(summ)}</p>
@@ -266,8 +280,7 @@ def build_index(items):
 <link rel="stylesheet" href="assets/site.css">
 </head><body>
 <header class="top"><div class="in">
-<a class="brand" href="./"><img src="assets/logo.png" alt=""><span class="wm">MONEY MIND</span></a>
-<span class="by">by ELAD YAKOV</span>
+<a class="brand" href="./"><img src="assets/logo.png" alt=""><span class="wmb"><span class="wm">MONEY MIND</span><span class="by">ELAD YAKOV</span></span></a>
 </div></header>
 <main class="in">
 <section class="hero">
@@ -280,7 +293,7 @@ def build_index(items):
 {f'<section class="arch"><div class="ah"><h2 class="sh">ארכיון</h2><div class="filters" role="group" aria-label="סינון לפי סוג">{chips}</div></div>{arch}</section>' if arch else ""}
 </main>
 <footer class="foot"><div class="in">
-<p>המידע באתר הוא סקירת שוק כללית ואינו מהווה ייעוץ השקעות, המלצה או תחליף לייעוץ המותאם לנתוניו של כל אדם.</p>
+<p><b>הבהרה:</b> {DISCLAIMER}</p>
 <p class="own">MONEY MIND · © {dt.date.today().year} ELAD YAKOV</p>
 </div></footer>
 <script>
@@ -363,10 +376,14 @@ def main():
     raw = Path(a.html).read_text(encoding="utf-8")
     has_pdf_src = bool(a.pdf and Path(a.pdf).exists())
     (out / "index.html").write_text(clean_page(raw, item, True), encoding="utf-8")
-    if has_pdf_src:
-        shutil.copyfile(a.pdf, out / "briefing.pdf")
-    else:
+    # the PDF is always made from the public page, so it carries the same single logo, name and closing disclaimer
+    try:
         make_pdf(out / "index.html", out / "briefing.pdf")
+    except Exception as ex:  # fall back to the briefing's own PDF if rendering fails
+        if not has_pdf_src:
+            raise
+        print("pdf render failed, using supplied pdf:", ex, file=sys.stderr)
+        shutil.copyfile(a.pdf, out / "briefing.pdf")
     item["pdf"] = True
     make_og(item, out / "og.jpg")
 
