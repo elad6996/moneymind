@@ -9,7 +9,7 @@
 1. שמרו את ה-HTML הסופי של הסיכום (אותו קובץ שפורסם כארטיפקט) ואת ה-PDF, אם יש, לקבצים בתיקיית עבודה.
 2. הריצו:
    ```
-   python3 tools/publish.py --type <morning|pre-open|update|weekly-review|weekly-prep|special> \
+   python3 tools/publish.py --type <morning|pre-open|update|weekly-review|weekly-prep|special|setup> \
      --date YYYY-MM-DD [--time HH:MM] --title "כותרת" --summary "שורת תקציר אחת, עד ~140 תווים" \
      --html /path/index.html [--pdf /path/file.pdf]
    ```
@@ -28,6 +28,11 @@
 - מייצר og.jpg ממותג, מעדכן את data/briefings.json, את דף הבית (index.html) ואת הלינקים הקבועים:
   - `/latest/` – הסיכום האחרון מכל סוג
   - `/latest/morning/`, `/latest/pre-open/`, `/latest/update/`, `/latest/weekly-review/`, `/latest/weekly-prep/`, `/latest/special/`
+
+## מי מפרסם
+- כל משימה מתוזמנת (בריפינג בוקר, הכנה למסחר, רענון, סיכום שבועי, הכנה לשבוע, סקירות דוחות) מפרסמת את עצמה בסוף הריצה,
+  וההודעה לאלעד מכילה את הלינק הציבורי – אותו לינק שהקבוצה רואה. בהכנה למסחר וברענון יש בנוסף שורה פרטית "🔄 לרענון".
+- בצ'אט: כשאלעד מבקש רענון ספציפי או המשך לסטאפ – גם זה מתפרסם כאן בלינק חדש משלו (type update / setup / special).
 
 ## כללים
 - אל תערכו ידנית את index.html או latest/ – הם נבנים מחדש (`python3 tools/publish.py --rebuild`).

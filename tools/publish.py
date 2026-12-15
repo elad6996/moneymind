@@ -32,6 +32,7 @@ TYPES = {
     "weekly-review": {"label": "סיכום שבועי",  "last": "הסיכום השבועי האחרון"},
     "weekly-prep":   {"label": "הכנה לשבוע",   "last": "ההכנה לשבוע האחרונה"},
     "special":       {"label": "סקירה מיוחדת", "last": "הסקירה המיוחדת האחרונה"},
+    "setup":         {"label": "סטאפ",         "last": "הסטאפ האחרון"},
 }
 DISCLAIMER = ("שום דבר בסיכום זה אינו המלצה לפעולה ואינו ייעוץ השקעות. המידע הוא סקירת שוק כללית בלבד, "
               "ואינו תחליף לייעוץ המותאם לנתונים ולצרכים של כל אדם. כל החלטה היא באחריות הקורא בלבד.")
@@ -371,7 +372,7 @@ def main():
             ap.error(f"--{req} חובה")
     dt.date.fromisoformat(a.date)
 
-    bid = a.id or (f"{a.date}-{a.type}" + (f"-{a.time.replace(':', '')}" if a.time and a.type in ("update", "special") else ""))
+    bid = a.id or (f"{a.date}-{a.type}" + (f"-{a.time.replace(':', '')}" if a.time and a.type in ("update", "special", "setup") else ""))
     bid = re.sub(r"[^a-z0-9-]", "", bid.lower())
     out = ROOT / "b" / bid
     out.mkdir(parents=True, exist_ok=True)
