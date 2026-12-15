@@ -67,6 +67,9 @@ def sort_key(it):
 # ---------------------------------------------------------------- page cleanup
 def clean_page(raw, item, has_pdf):
     from bs4 import BeautifulSoup, Comment
+    if "<body" not in raw.lower():  # content-only page (designer output) – wrap it into a full document
+        raw = ('<!doctype html><html lang="he"><head><meta charset="utf-8">'
+               '<meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' + raw + '</body></html>')
     soup = BeautifulSoup(raw, "html.parser")
 
     # scripts that only work inside Claude (refresh buttons etc.)
@@ -133,6 +136,10 @@ def clean_page(raw, item, has_pdf):
 <link rel="stylesheet" href="../../assets/bar.css">
 """
     head.insert(0, BeautifulSoup(head_html, "html.parser"))
+    if not head.find("meta", attrs={"name": "viewport"}):
+        head.insert(0, BeautifulSoup('<meta name="viewport" content="width=device-width, initial-scale=1">', "html.parser"))
+    if not head.find("meta", charset=True):
+        head.insert(0, BeautifulSoup('<meta charset="utf-8">', "html.parser"))
     if not soup.find("title"):
         t = soup.new_tag("title"); t.string = title; head.append(t)
 
