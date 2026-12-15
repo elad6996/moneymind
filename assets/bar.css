@@ -1,0 +1,20 @@
+/* MONEY MIND – פס עליון ותחתית שמתווספים לכל סיכום */
+.mm-bar{position:sticky;top:0;z-index:9999;background:#0b0e13;border-bottom:1px solid #2a2f3a;box-shadow:0 2px 12px rgba(0,0,0,.18);font-family:Heebo,system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px)}
+.mm-bar .mm-in,.mm-foot .mm-in{max-width:1080px;margin:0 auto;padding:0 16px}
+.mm-bar .mm-in{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px}
+.mm-bar a{text-decoration:none!important}
+.mm-brand{display:flex;align-items:center;gap:10px;color:#e6b84c!important}
+.mm-brand img{height:36px;width:auto;display:block}
+.mm-brand span{font:700 18px/1 Rubik,system-ui,sans-serif;letter-spacing:.08em;direction:ltr;white-space:nowrap}
+.mm-nav{display:flex;align-items:center;gap:8px}
+.mm-link{font:600 16px/1 Heebo,system-ui,sans-serif;color:#f4efe3!important;padding:10px 12px;border-radius:8px}
+.mm-link:hover{background:#1a1f29}
+.mm-btn{display:inline-flex;align-items:center;gap:6px;font:600 16px/1 Rubik,system-ui,sans-serif;color:#0b0e13!important;background:#e6b84c;padding:10px 14px;border-radius:8px;min-height:40px}
+.mm-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mm-btn:hover{background:#f0c862}
+.mm-foot{background:#0b0e13;color:#c9cdd6;font-family:Heebo,system-ui,sans-serif;margin-top:32px;padding:22px 0 calc(22px + env(safe-area-inset-bottom,0px))}
+.mm-foot p{margin:0 0 8px;font-size:15px;line-height:1.6}
+.mm-foot .mm-own{color:#e6b84c;font-weight:600;margin:0}
+.mm-foot a{color:#e6b84c!important;text-decoration:none!important}
+@media (max-width:420px){.mm-brand span{font-size:16px}.mm-brand img{height:32px}.mm-link{padding:10px 8px;font-size:15px}}
+@media print{.mm-bar{position:static;box-shadow:none}.mm-nav{display:none}}

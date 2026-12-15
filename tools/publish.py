@@ -1,0 +1,378 @@
+#!/usr/bin/env python3
+"""MONEY MIND – פרסום סיכום לאתר הציבורי.
+
+שימוש:
+  python3 tools/publish.py --type pre-open --date 2026-12-15 \
+      --title "הכנה למסחר 15.12.2026" --summary "שורת תקציר אחת" \
+      --html /path/to/index.html [--pdf /path/to/file.pdf] [--time 15:55]
+
+  python3 tools/publish.py --rebuild     # רק לבנות מחדש דף בית ולינקים קבועים
+
+מה הסקריפט עושה:
+  1. מנקה את העמוד: מסיר כפתורים שעובדים רק בתוך Claude (רענון וכו'), לינקים ל-claude.ai,
+     ומחליף את Google Fonts בגופנים שמאוחסנים באתר עצמו.
+  2. מוסיף פס עליון ממותג (לוגו, "כל הסיכומים", הורדת PDF), תחתית עם הסתייגות,
+     ותגיות תצוגה מקדימה לוואטסאפ (כותרת, תקציר, תמונה).
+  3. שומר PDF (את זה שסופק, ואם אין – מפיק מהעמוד).
+  4. מייצר תמונת תצוגה מקדימה ממותגת (og.jpg) לכל סיכום.
+  5. מעדכן את data/briefings.json, את דף הבית ואת הלינקים הקבועים (latest).
+אחרי הריצה: git add -A && git commit && git push.
+"""
+import argparse, datetime as dt, html, json, os, re, shutil, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BASE = "https://elad6996.github.io/moneymind"
+DATA = ROOT / "data" / "briefings.json"
+
+TYPES = {
+    "morning":       {"label": "בריפינג בוקר", "last": "בריפינג הבוקר האחרון"},
+    "pre-open":      {"label": "הכנה למסחר",   "last": "ההכנה למסחר האחרונה"},
+    "update":        {"label": "עדכון שוטף",   "last": "העדכון השוטף האחרון"},
+    "weekly-review": {"label": "סיכום שבועי",  "last": "הסיכום השבועי האחרון"},
+    "weekly-prep":   {"label": "הכנה לשבוע",   "last": "ההכנה לשבוע האחרונה"},
+    "special":       {"label": "סקירה מיוחדת", "last": "הסקירה המיוחדת האחרונה"},
+}
+DAYS = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]  # weekday() 0=Monday
+
+e = lambda s: html.escape(str(s or ""), quote=True)
+
+
+def heb_date(d):
+    x = dt.date.fromisoformat(d)
+    return f"{x.day}.{x.month}.{x.year}"
+
+
+def day_name(d):
+    return "יום " + DAYS[dt.date.fromisoformat(d).weekday()]
+
+
+def load():
+    if DATA.exists():
+        return json.loads(DATA.read_text(encoding="utf-8"))
+    return []
+
+
+def save(items):
+    DATA.parent.mkdir(parents=True, exist_ok=True)
+    DATA.write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def sort_key(it):
+    return (it["date"], it.get("time") or "00:00", it["published_at"])
+
+
+# ---------------------------------------------------------------- page cleanup
+def clean_page(raw, item, has_pdf):
+    from bs4 import BeautifulSoup, Comment
+    soup = BeautifulSoup(raw, "html.parser")
+
+    # scripts that only work inside Claude (refresh buttons etc.)
+    for s in soup.find_all("script"):
+        txt = s.string or s.get_text() or ""
+        if "window.claude" in txt or "sendPrompt" in txt:
+            s.decompose()
+    for el_id in ("rf", "rfmsg"):
+        for el in soup.find_all(id=el_id):
+            parent = el.find_parent("section")
+            el.decompose()
+            if parent is not None and not parent.get_text(strip=True) and not parent.find(["img", "svg"]):
+                parent.decompose()
+    for b in soup.find_all("button"):
+        if re.search(r"רענון|ריענון|Refresh", b.get_text()):
+            b.decompose()
+    # links into claude.ai are private to the owner – keep the text, drop the link
+    for a in soup.find_all("a", href=True):
+        if "claude.ai" in a["href"] or a["href"].startswith("claude:"):
+            a.unwrap()
+    # the page's own PDF link points at the artifact's file name – on the site it is briefing.pdf
+    for a in soup.find_all("a", href=True):
+        h = a["href"]
+        if not re.match(r"^[a-z]+:", h) and h.split("?")[0].lower().endswith(".pdf"):
+            a["href"] = "briefing.pdf"
+    for m in soup.find_all("meta"):
+        if (m.get("name") or "").startswith("claude:"):
+            m.decompose()
+    # self-hosted fonts instead of Google Fonts
+    for l in soup.find_all("link", href=True):
+        if "fonts.googleapis.com" in l["href"] or "fonts.gstatic.com" in l["href"]:
+            l.decompose()
+    for c in soup.find_all(string=lambda t: isinstance(t, Comment)):
+        c.extract()
+
+    head = soup.head or soup.find("head")
+    if head is None:
+        head = soup.new_tag("head")
+        (soup.html or soup).insert(0, head)
+    url = f"{BASE}/b/{item['id']}/"
+    title = item["title"]
+    desc = item.get("summary") or f"{item['type_label']} · {heb_date(item['date'])} · MONEY MIND"
+    head_html = f"""
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="MONEY MIND">
+<meta property="og:locale" content="he_IL">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{url}og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{url}">
+<link rel="icon" href="../../assets/favicon.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../assets/bar.css">
+"""
+    head.insert(0, BeautifulSoup(head_html, "html.parser"))
+    if not soup.find("title"):
+        t = soup.new_tag("title"); t.string = title; head.append(t)
+
+    body = soup.body or soup
+    pdf_btn = (f'<a class="mm-btn" href="briefing.pdf" download>'
+               f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>PDF</a>') if has_pdf else ""
+    bar = f"""<div class="mm-bar" dir="rtl" lang="he"><div class="mm-in">
+<a class="mm-brand" href="../../" aria-label="MONEY MIND – כל הסיכומים"><img src="../../assets/logo.png" alt=""><span>MONEY MIND</span></a>
+<nav class="mm-nav"><a class="mm-link" href="../../">כל הסיכומים</a>{pdf_btn}</nav>
+</div></div>"""
+    foot = f"""<div class="mm-foot" dir="rtl" lang="he"><div class="mm-in">
+<p class="mm-disc">המידע בעמוד הוא סקירת שוק כללית ואינו מהווה ייעוץ השקעות, המלצה או תחליף לייעוץ המותאם לנתוניו של כל אדם.</p>
+<p class="mm-own"><a href="../../">MONEY MIND</a> · © {dt.date.today().year} ELAD YAKOV</p>
+</div></div>"""
+    body.insert(0, BeautifulSoup(bar, "html.parser"))
+    body.append(BeautifulSoup(foot, "html.parser"))
+
+    out = str(soup)
+    if not out.lstrip().lower().startswith("<!doctype"):
+        out = "<!doctype html>\n" + out
+    return out
+
+
+# ---------------------------------------------------------------- rendering helpers
+def _browser():
+    from playwright.sync_api import sync_playwright
+    p = sync_playwright().start()
+    return p, p.chromium.launch()
+
+
+def make_pdf(page_path, pdf_path):
+    p, b = _browser()
+    try:
+        pg = b.new_page(viewport={"width": 900, "height": 1200})
+        pg.goto(page_path.resolve().as_uri(), wait_until="load")
+        pg.add_style_tag(content=".mm-bar{position:static!important}")
+        pg.wait_for_timeout(600)
+        pg.pdf(path=str(pdf_path), format="A4", print_background=True,
+               margin={"top": "12mm", "bottom": "12mm", "left": "10mm", "right": "10mm"})
+    finally:
+        b.close(); p.stop()
+
+
+def make_og(item, out_path):
+    fonts = (ROOT / "assets/fonts/fonts.css").resolve().as_uri()
+    logo = (ROOT / "assets/logo.png").resolve().as_uri()
+    summ = item.get("summary") or ""
+    when = f"{day_name(item['date'])} · {heb_date(item['date'])}" + (f" · {item['time']}" if item.get("time") else "")
+    doc = f"""<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8">
+<link rel="stylesheet" href="{fonts}"><style>
+*{{box-sizing:border-box;margin:0}}
+body{{width:1200px;height:630px;overflow:hidden;font-family:Heebo,sans-serif;color:#f4efe3;
+background:radial-gradient(900px 520px at 88% 8%,#1f3a2c 0%,rgba(31,58,44,0) 60%),linear-gradient(160deg,#0b0e13 0%,#11151d 60%,#0b0e13 100%)}}
+.wrap{{position:absolute;inset:0;padding:64px 72px;display:flex;flex-direction:column}}
+.top{{display:flex;align-items:center;gap:22px}}
+.top img{{height:112px}}
+.wm{{font:700 46px Rubik,sans-serif;letter-spacing:.08em;color:#e6b84c;direction:ltr}}
+.chip{{margin-top:48px;align-self:flex-start;font:600 30px Rubik,sans-serif;color:#0b0e13;background:#e6b84c;border-radius:999px;padding:8px 26px}}
+h1{{margin-top:22px;font:700 66px/1.12 Rubik,sans-serif;color:#fff}}
+p{{margin-top:18px;font:500 32px/1.35 Heebo,sans-serif;color:#cfd3dc;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+.bar{{position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,#3ccf8e,#e6b84c)}}
+</style></head><body><div class="wrap">
+<div class="top"><img src="{logo}" alt=""><div class="wm">MONEY MIND</div></div>
+<div class="chip">{e(item['type_label'])}</div>
+<h1>{e(when)}</h1>
+<p>{e(summ)}</p>
+</div><div class="bar"></div></body></html>"""
+    tmp = out_path.parent / "_og.html"
+    tmp.write_text(doc, encoding="utf-8")
+    p, b = _browser()
+    try:
+        pg = b.new_page(viewport={"width": 1200, "height": 630})
+        pg.goto(tmp.resolve().as_uri(), wait_until="load")
+        pg.evaluate("document.fonts.ready")
+        pg.wait_for_timeout(300)
+        pg.screenshot(path=str(out_path), type="jpeg", quality=86)
+    finally:
+        b.close(); p.stop(); tmp.unlink(missing_ok=True)
+
+
+# ---------------------------------------------------------------- site pages
+def head_common(title, desc, url, og, depth):
+    up = "../" * depth
+    return f"""<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MONEY MIND">
+<meta property="og:locale" content="he_IL">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{og}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0e13">
+<link rel="icon" href="{up}assets/favicon.png">
+<link rel="apple-touch-icon" href="{up}assets/apple-touch-icon.png">
+<link rel="stylesheet" href="{up}assets/fonts/fonts.css">"""
+
+
+def card(it, big=False):
+    when = f"{day_name(it['date'])} · {heb_date(it['date'])}" + (f" · <span class=\"n\">{e(it['time'])}</span>" if it.get("time") else "")
+    pdf = f'<a class="pdf" href="b/{it["id"]}/briefing.pdf" download aria-label="הורדת PDF – {e(it["title"])}">PDF</a>' if it.get("pdf") else ""
+    cls = "card big" if big else "card"
+    return f"""<article class="{cls}" data-type="{e(it['type'])}">
+<a class="hit" href="b/{it['id']}/"><span class="chip t-{e(it['type'])}">{e(it['type_label'])}</span>
+<h3>{e(it['title'])}</h3>
+<p class="when">{when}</p>
+{f'<p class="sum">{e(it["summary"])}</p>' if it.get("summary") else ""}
+{'<span class="go">לקריאת הסיכום ←</span>' if big else ""}</a>{pdf}
+</article>"""
+
+
+def build_index(items):
+    items = sorted(items, key=sort_key, reverse=True)
+    latest = items[0] if items else None
+    present = [t for t in TYPES if any(i["type"] == t for i in items)]
+    chips = '<button class="f on" data-f="all" aria-pressed="true">הכול</button>' + "".join(
+        f'<button class="f" data-f="{t}" aria-pressed="false">{TYPES[t]["label"]}</button>' for t in present)
+    groups, cur = [], None
+    for it in items[1:]:
+        if it["date"] != cur:
+            cur = it["date"]; groups.append((cur, []))
+        groups[-1][1].append(it)
+    arch = "".join(
+        f'<section class="day"><h2 class="dh"><span>{day_name(d)}</span> <span class="n">{heb_date(d)}</span></h2><div class="list">'
+        + "".join(card(i) for i in lst) + "</div></section>" for d, lst in groups)
+    quick = "".join(
+        f'<a class="q" href="latest/{t}/">{TYPES[t]["last"]}</a>' for t in present)
+    og = f"{BASE}/b/{latest['id']}/og.jpg" if latest else f"{BASE}/assets/og-default.jpg"
+    desc = "סיכומי שוק, הכנות למסחר וסקירות של אלעד יעקב – וול סטריט, חוזים, טק ו-AI, אנרגיה, ריבית וסנטימנט."
+    page = f"""<!doctype html>
+<html lang="he" dir="rtl"><head>
+{head_common("MONEY MIND – סיכומי שוק", desc, BASE + "/", og, 0)}
+<link rel="stylesheet" href="assets/site.css">
+</head><body>
+<header class="top"><div class="in">
+<a class="brand" href="./"><img src="assets/logo.png" alt=""><span class="wm">MONEY MIND</span></a>
+<span class="by">by ELAD YAKOV</span>
+</div></header>
+<main class="in">
+<section class="hero">
+<p class="kick">סיכומי שוק · וול סטריט · בעברית</p>
+<h1>כל מה שצריך לדעת לפני ואחרי המסחר</h1>
+<p class="lead">בריפינג בוקר, הכנה לפתיחה, עדכונים שוטפים וסקירות שבועיות. נפתח בכל טלפון ובכל דפדפן.</p>
+</section>
+{f'<section class="latest"><h2 class="sh">הסיכום האחרון</h2>{card(latest, True)}</section>' if latest else '<p class="empty">הסיכום הראשון יעלה בקרוב.</p>'}
+{f'<nav class="quick" aria-label="קיצורים">{quick}</nav>' if quick else ""}
+{f'<section class="arch"><div class="ah"><h2 class="sh">ארכיון</h2><div class="filters" role="group" aria-label="סינון לפי סוג">{chips}</div></div>{arch}</section>' if arch else ""}
+</main>
+<footer class="foot"><div class="in">
+<p>המידע באתר הוא סקירת שוק כללית ואינו מהווה ייעוץ השקעות, המלצה או תחליף לייעוץ המותאם לנתוניו של כל אדם.</p>
+<p class="own">MONEY MIND · © {dt.date.today().year} ELAD YAKOV</p>
+</div></footer>
+<script>
+(function(){{var bs=document.querySelectorAll('.f');bs.forEach(function(b){{b.addEventListener('click',function(){{
+var f=b.dataset.f;bs.forEach(function(x){{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)}});
+document.querySelectorAll('.arch .card').forEach(function(c){{c.hidden=!(f==='all'||c.dataset.type===f)}});
+document.querySelectorAll('.arch .day').forEach(function(d){{d.hidden=!d.querySelector('.card:not([hidden])')}});
+}})}})}})();
+</script>
+</body></html>"""
+    (ROOT / "index.html").write_text(page, encoding="utf-8")
+
+
+def redirect_page(path, it, depth, label):
+    url = f"{BASE}/{path}"
+    target = f"{'../' * depth}b/{it['id']}/"
+    title = f"{label} · {it['title']}" if label else it["title"]
+    page = f"""<!doctype html>
+<html lang="he" dir="rtl"><head>
+{head_common(it['title'], it.get('summary') or it['type_label'], url, f"{BASE}/b/{it['id']}/og.jpg", depth)}
+<meta http-equiv="refresh" content="0; url={target}">
+<link rel="canonical" href="{BASE}/b/{it['id']}/">
+<script>location.replace({json.dumps(target)});</script>
+<style>body{{font:500 18px Heebo,sans-serif;background:#0b0e13;color:#f4efe3;display:grid;place-items:center;min-height:100vh;margin:0}}a{{color:#e6b84c}}</style>
+</head><body><p>פותח את <a href="{target}">{e(title)}</a>…</p></body></html>"""
+    d = ROOT / path
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "index.html").write_text(page, encoding="utf-8")
+
+
+def build_latest(items):
+    items = sorted(items, key=sort_key, reverse=True)
+    if not items:
+        return
+    redirect_page("latest/", items[0], 1, "")
+    for t in TYPES:
+        lst = [i for i in items if i["type"] == t]
+        if lst:
+            redirect_page(f"latest/{t}/", lst[0], 2, TYPES[t]["last"])
+
+
+def rebuild():
+    items = load()
+    build_index(items)
+    build_latest(items)
+
+
+# ---------------------------------------------------------------- main
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--type", choices=list(TYPES))
+    ap.add_argument("--date", help="YYYY-MM-DD (תאריך המסחר / הסיכום)")
+    ap.add_argument("--time", help="HH:MM שעון ישראל (לעדכונים שוטפים)")
+    ap.add_argument("--title")
+    ap.add_argument("--summary", default="")
+    ap.add_argument("--html", help="נתיב לקובץ ה-HTML של הסיכום")
+    ap.add_argument("--pdf", help="נתיב ל-PDF (אם אין – יופק מהעמוד)")
+    ap.add_argument("--id", help="מזהה ידני (ברירת מחדל: תאריך-סוג[-שעה])")
+    ap.add_argument("--rebuild", action="store_true")
+    a = ap.parse_args()
+
+    if a.rebuild:
+        rebuild(); print("rebuilt"); return
+    for req in ("type", "date", "title", "html"):
+        if not getattr(a, req):
+            ap.error(f"--{req} חובה")
+    dt.date.fromisoformat(a.date)
+
+    bid = a.id or (f"{a.date}-{a.type}" + (f"-{a.time.replace(':', '')}" if a.time and a.type in ("update", "special") else ""))
+    bid = re.sub(r"[^a-z0-9-]", "", bid.lower())
+    out = ROOT / "b" / bid
+    out.mkdir(parents=True, exist_ok=True)
+    item = {"id": bid, "type": a.type, "type_label": TYPES[a.type]["label"], "date": a.date,
+            "time": a.time or "", "title": a.title.strip(), "summary": (a.summary or "").strip(),
+            "published_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
+
+    raw = Path(a.html).read_text(encoding="utf-8")
+    has_pdf_src = bool(a.pdf and Path(a.pdf).exists())
+    (out / "index.html").write_text(clean_page(raw, item, True), encoding="utf-8")
+    if has_pdf_src:
+        shutil.copyfile(a.pdf, out / "briefing.pdf")
+    else:
+        make_pdf(out / "index.html", out / "briefing.pdf")
+    item["pdf"] = True
+    make_og(item, out / "og.jpg")
+
+    items = [i for i in load() if i["id"] != bid] + [item]
+    save(items)
+    rebuild()
+    print(json.dumps({"id": bid, "url": f"{BASE}/b/{bid}/", "latest": f"{BASE}/latest/",
+                      "pdf": f"{BASE}/b/{bid}/briefing.pdf"}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
