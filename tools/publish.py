@@ -180,7 +180,8 @@ def make_pdf(page_path, pdf_path):
         pg.add_style_tag(content=(
             ".mm-bar{position:static!important;box-shadow:none!important}.mm-nav{display:none!important}"
             ".pdfdl,#rf,#rfmsg{display:none!important}"
-            "section,article,table,tr,li,figure,.card,.kpi,.tile,.box,.fig,.chart,.deep,.leg{break-inside:avoid}"
+            # whole sections/tables may span pages (keeping them whole left blank pages); small blocks stay whole
+            "tr,li,figure,.card,.kpi,.tile,.box,.fig,.chart,.deep,.leg{break-inside:avoid}"
             "h1,h2,h3{break-after:avoid}.mm-foot{break-inside:avoid}"))
         pg.evaluate("document.fonts.ready")
         pg.wait_for_timeout(700)
