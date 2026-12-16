@@ -91,7 +91,10 @@ def clean_page(raw, item, has_pdf):
     for a in soup.find_all("a", href=True):
         if "claude.ai" in a["href"] or a["href"].startswith("claude:"):
             a.unwrap()
-    # the page's own PDF link points at the artifact's file name – on the site it is briefing.pdf
+    # the site bar already has the PDF button – drop the page's own PDF pill so there is only one
+    for el in soup.find_all(class_="pdfdl"):
+        el.decompose()
+    # any other PDF link in the page points at the artifact's file name – on the site it is briefing.pdf
     for a in soup.find_all("a", href=True):
         h = a["href"]
         if not re.match(r"^[a-z]+:", h) and h.split("?")[0].lower().endswith(".pdf"):
