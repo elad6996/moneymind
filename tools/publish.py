@@ -194,6 +194,62 @@ def make_pdf(page_path, pdf_path):
         b.close(); p.stop()
 
 
+# ---------------------------------------------------------------- phone check (every publish)
+_PHONE_JS = r"""
+() => {
+  const vw = document.documentElement.clientWidth, out = [], seen = new Set();
+  const path = el => { const parts = []; while (el && el !== document.body) { const p = el.parentElement;
+      parts.unshift(el.tagName.toLowerCase() + ':nth-child(' + ([...p.children].indexOf(el) + 1) + ')'); el = p; }
+    return 'body>' + parts.join('>'); };
+  for (const el of document.querySelectorAll('p,li,td,dd,h3,h4,span,div')) {
+    const t = (el.innerText || '').trim(); if (t.length < 25) continue;
+    const r = el.getBoundingClientRect(); if (!r.width || r.width >= 160) continue;
+    if (el.closest('svg,table,.mm-bar,.mm-foot')) continue;
+    // the multi-column container that squeezes it
+    let c = el.parentElement;
+    while (c && c !== document.body) { const cs = getComputedStyle(c);
+      const cols = cs.display.includes('grid') ? cs.gridTemplateColumns.split(' ').filter(Boolean).length
+                 : (cs.display.includes('flex') && !cs.flexDirection.startsWith('column') && cs.flexWrap === 'nowrap' && c.children.length > 1) ? 2 : 1;
+      if (cols > 1) break; c = c.parentElement; }
+    if (!c || c === document.body) continue;
+    const sel = path(c); if (seen.has(sel)) continue; seen.add(sel);
+    out.push({sel, flex: getComputedStyle(c).display.includes('flex'), sample: t.slice(0, 40), w: Math.round(r.width)});
+  }
+  return {vw, sw: document.documentElement.scrollWidth, narrow: out};
+}
+"""
+
+
+def phone_check(page_path, width=390):
+    """Render the public page at phone width. Any multi-column grid/flex that squeezes text into a column
+    narrower than 160px is forced to one column on phones (CSS added to the page). Returns warnings."""
+    p, b = _browser()
+    warns = []
+    try:
+        def run():
+            pg = b.new_page(viewport={"width": width, "height": 900}, color_scheme="dark")
+            pg.goto(page_path.resolve().as_uri(), wait_until="load"); pg.wait_for_timeout(300)
+            r = pg.evaluate(_PHONE_JS); pg.close(); return r
+        r = run()
+        if r["narrow"]:
+            rules = []
+            for n in r["narrow"]:
+                rules.append(n["sel"] + (
+                    "{flex-direction:column!important}" if n["flex"] else "{grid-template-columns:minmax(0,1fr)!important}"))
+                warns.append(f"phone: stacked a {n['w']}px column ({n['sample']}…)")
+            css = "<style id=\"mm-phone-fix\">@media(max-width:700px){" + "".join(rules) + "}</style>"
+            html = page_path.read_text(encoding="utf-8").replace("</head>", css + "</head>", 1)
+            page_path.write_text(html, encoding="utf-8")
+            r = run()
+            for n in r["narrow"]:
+                warns.append(f"phone: STILL narrow {n['w']}px ({n['sample']}…)")
+        if r["sw"] > r["vw"] + 1:
+            warns.append(f"phone: sideways scroll {r['sw']}px > {r['vw']}px")
+    finally:
+        b.close(); p.stop()
+    return warns
+
+
 def make_og(item, out_path):
     fonts = (ROOT / "assets/fonts/fonts.css").resolve().as_uri()
     logo = (ROOT / "assets/logo.png").resolve().as_uri()
@@ -388,6 +444,12 @@ def main():
     raw = Path(a.html).read_text(encoding="utf-8")
     has_pdf_src = bool(a.pdf and Path(a.pdf).exists())
     (out / "index.html").write_text(clean_page(raw, item, True), encoding="utf-8")
+    # phone check on every publish: squeezed multi-column blocks are stacked to one column on phones
+    try:
+        for w in phone_check(out / "index.html"):
+            print(w, file=sys.stderr)
+    except Exception as ex:
+        print("phone check failed:", ex, file=sys.stderr)
     # the PDF is always made from the public page, so it carries the same single logo, name and closing disclaimer
     try:
         make_pdf(out / "index.html", out / "briefing.pdf")
