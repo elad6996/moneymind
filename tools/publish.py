@@ -66,6 +66,63 @@ def sort_key(it):
 
 
 # ---------------------------------------------------------------- page cleanup
+# ---------------------------------------------------------------- headline (his request, 24.12.2026)
+# The big headline (the page's h1) never carries a hyphen or a dash, and never breaks inside a Latin/number
+# token: "ה-S&P" used to split as "ה-" at the end of one line and "S&P" on the next.
+_HL_DASH = re.compile(r"\s*[–—―]\s*|\s+-\s+")                     # " – " / " — " / " - " between phrases
+_HL_THE = re.compile(r"(?<![\u05d0-\u05ea])ה-(?=[A-Za-z0-9$€£+])")  # "ה-S&P" -> "S&P"
+_HL_PREFIX = re.compile(r"(?<![\u05d0-\u05ea])([\u05d5\u05d1\u05dc\u05de\u05db\u05e9\u05d4]{1,3})-(?=[A-Za-z0-9$€£+])")
+_HL_TOKEN = re.compile(r"[A-Za-z0-9$€£+][A-Za-z0-9$€£%&.,:+/'’\u2011]*[A-Za-z0-9%$€£]|[A-Za-z0-9$%]")
+HEADLINE_CSS = ("h1{text-wrap:balance;hyphens:none;-webkit-hyphens:none;overflow-wrap:normal;word-break:normal}"
+                "h1 .mm-nw{white-space:nowrap;unicode-bidi:isolate;direction:ltr}")
+
+
+def headline_text(t):
+    """Headline wording without hyphens/dashes: phrase dashes become commas, "ה-X" becomes "X".
+    Any other Hebrew prefix before a Latin token keeps a non-breaking hyphen (and is reported)."""
+    t = _HL_DASH.sub(", ", t)
+    t = re.sub(r"\s*,\s*([,:;.])", r"\1", t)
+    t = _HL_THE.sub("", t)
+    return _HL_PREFIX.sub("\\1\u2011", t)
+
+
+def fix_headline(soup):
+    from bs4 import NavigableString
+    h1 = soup.find("h1")
+    if h1 is None:
+        return
+    nodes = [s for s in h1.find_all(string=True) if not s.find_parent(class_="mm-nw")]
+    for i, s in enumerate(nodes):
+        t = headline_text(str(s))
+        if i == 0:
+            t = re.sub(r"^\s*,\s*", "", t)
+        if i == len(nodes) - 1:
+            t = re.sub(r"\s*,\s*$", "", t)
+        if "\u2011" in t:
+            print(f"headline: a Hebrew prefix is joined to a Latin word with a hyphen ({t.strip()[:60]}…) – reword it", file=sys.stderr)
+        parts, pos = [], 0
+        for m in _HL_TOKEN.finditer(t):
+            if m.start() > pos:
+                parts.append(NavigableString(t[pos:m.start()]))
+            # a Hebrew prefix glued by a non-breaking hyphen stays on the same line as its token
+            start = m.start()
+            pre = re.search(r"[\u05d0-\u05ea]{1,3}\u2011$", t[pos:start])
+            if pre:
+                parts[-1] = NavigableString(t[pos:start - len(pre.group(0))]) if start - len(pre.group(0)) > pos else None
+                parts = [p for p in parts if p is not None]
+            sp = soup.new_tag("span", attrs={"class": "mm-nw"})
+            sp.string = (pre.group(0) if pre else "") + m.group(0)
+            parts.append(sp); pos = m.end()
+        if pos < len(t):
+            parts.append(NavigableString(t[pos:]))
+        for p in parts:
+            s.insert_before(p)
+        s.extract()
+    style = soup.new_tag("style", attrs={"id": "mm-headline"})
+    style.string = HEADLINE_CSS
+    (soup.head or soup).append(style)
+
+
 def clean_page(raw, item, has_pdf):
     from bs4 import BeautifulSoup, Comment
     if "<body" not in raw.lower():  # content-only page (designer output) – wrap it into a full document
@@ -140,6 +197,7 @@ def clean_page(raw, item, has_pdf):
 <link rel="stylesheet" href="../../assets/bar.css">
 """
     head.insert(0, BeautifulSoup(head_html, "html.parser"))
+    fix_headline(soup)  # after the head exists: its CSS goes into the head
     if not head.find("meta", attrs={"name": "viewport"}):
         head.insert(0, BeautifulSoup('<meta name="viewport" content="width=device-width, initial-scale=1">', "html.parser"))
     if not head.find("meta", charset=True):
