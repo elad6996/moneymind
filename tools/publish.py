@@ -129,6 +129,8 @@ def clean_page(raw, item, has_pdf):
         raw = ('<!doctype html><html lang="he"><head><meta charset="utf-8">'
                '<meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' + raw + '</body></html>')
     soup = BeautifulSoup(raw, "html.parser")
+    for el in soup.find_all("style", id="mm-layout-fix"):  # recomputed for the public page after the cleanup
+        el.decompose()
 
     # scripts that only work inside Claude (refresh buttons etc.)
     for s in soup.find_all("script"):
@@ -242,7 +244,7 @@ def make_pdf(page_path, pdf_path):
             ".mm-bar{position:static!important;box-shadow:none!important}.mm-nav{display:none!important}"
             ".pdfdl,#rf,#rfmsg{display:none!important}"
             # whole sections/tables may span pages (keeping them whole left blank pages); small blocks stay whole
-            "tr,li,figure,.card,.kpi,.tile,.box,.fig,.chart,.deep,.leg{break-inside:avoid}"
+            "tr,li,figure,.card,.kpi,.tile,.box,.fig,.chart,.deep,.leg,.cbox,.cfig,.sig,.bp{break-inside:avoid}"
             "h1,h2,h3{break-after:avoid}.mm-foot{break-inside:avoid}"))
         pg.evaluate("document.fonts.ready")
         pg.wait_for_timeout(700)
@@ -508,6 +510,17 @@ def main():
             print(w, file=sys.stderr)
     except Exception as ex:
         print("phone check failed:", ex, file=sys.stderr)
+    # layout check at every screen width: overlaps, spills, empty KPI cells – fixed in the page, before the PDF
+    layout = "clean"
+    try:
+        from layout_check import check
+        fixed, left = check(out / "index.html")
+        for x in fixed: print("layout fixed:", x, file=sys.stderr)
+        for x in left: print("LAYOUT NOT CLEAN:", x, file=sys.stderr)
+        layout = "clean" if not left else f"NOT CLEAN – {len(left)} problems, fix the HTML and publish again"
+    except Exception as ex:
+        layout = f"NOT CHECKED – {ex}"
+        print("layout check failed:", ex, file=sys.stderr)
     # the PDF is always made from the public page, so it carries the same single logo, name and closing disclaimer
     try:
         make_pdf(out / "index.html", out / "briefing.pdf")
@@ -523,7 +536,7 @@ def main():
     save(items)
     rebuild()
     print(json.dumps({"id": bid, "url": f"{BASE}/b/{bid}/", "latest": f"{BASE}/latest/",
-                      "pdf": f"{BASE}/b/{bid}/briefing.pdf"}, ensure_ascii=False))
+                      "pdf": f"{BASE}/b/{bid}/briefing.pdf", "layout": layout}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
