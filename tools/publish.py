@@ -123,6 +123,221 @@ def fix_headline(soup):
     (soup.head or soup).append(style)
 
 
+# ---------------------------------------------------------------- mixed Hebrew/English text (his request, 25.12.2026)
+# A source in brackets inside a Hebrew line, "(Yahoo/Motley Fool)", used to break at the line end and show as
+# "Yahoo/Motley)" on one line and "(Fool" on the next; a ticker and its move ("MRVL -2.4%") could split apart.
+# Every bracketed Latin group becomes one left-to-right unit (kept on one line when short), and a ticker stays
+# glued to its number.
+_BIDI_HEB = re.compile(r"[\u0590-\u05FF]")
+_BIDI_PAREN = re.compile(r"\(([^()\u0590-\u05FF]{1,90})\)")
+_BIDI_TICK = re.compile(r"(?<![A-Za-z0-9])([A-Z][A-Z0-9.&/]{0,7})[ \u00a0]$")
+_BIDI_TICK_EL = re.compile(r"^[A-Z][A-Z0-9.&/\-]{0,7}$")
+BIDI_CSS = (".mm-lt{direction:ltr;unicode-bidi:isolate}.mm-lt.mm-one{white-space:nowrap}"
+            ".mm-unit{direction:ltr;unicode-bidi:isolate;white-space:nowrap}"
+            ".mm-q1{direction:ltr;unicode-bidi:isolate;white-space:nowrap}"
+            ".mm-qb{display:block;direction:ltr;unicode-bidi:isolate;text-align:left;font-style:italic;margin:4px 0}")
+_BIDI_OPEN = re.compile(r"\(([^()\u0590-\u05FF]*)$")
+_BIDI_CLOSE = re.compile(r"^([^()\u0590-\u05FF]*)\)")
+_BIDI_SKIP = {"script", "style", "svg", "code", "pre", "title", "textarea", "head", "h1"}
+_BIDI_SHORT = 30   # characters: a bracketed group up to this long never wraps
+
+
+def _bidi_skip(node):
+    for par in node.parents:
+        if par.name in _BIDI_SKIP:
+            return True
+        cl = par.get("class") or []
+        if "mm-lt" in cl or "mm-unit" in cl or "mm-bar" in cl or "mm-foot" in cl:
+            return True
+    return False
+
+
+def _is_num(el):
+    return getattr(el, "name", None) == "span" and "n" in (el.get("class") or [])
+
+
+def fix_bidi(soup):
+    from bs4 import NavigableString, Tag
+    body = soup.body or soup
+    n = 0
+
+    def unit(cls, text_len=None):
+        if cls == "lt":
+            c = "mm-lt mm-one" if (text_len or 0) <= _BIDI_SHORT else "mm-lt"
+            return soup.new_tag("bdi", attrs={"class": c, "dir": "ltr"})
+        return soup.new_tag("span", attrs={"class": "mm-unit"})
+
+    # 1. "(Reuters)" written as plain text inside a Hebrew line
+    for s in list(body.find_all(string=True)):
+        if _bidi_skip(s) or "(" not in s:
+            continue
+        t = str(s)
+        parts, pos = [], 0
+        for m in _BIDI_PAREN.finditer(t):
+            if not re.search(r"[A-Za-z]", m.group(1)):
+                continue
+            if m.start() > pos:
+                parts.append(NavigableString(t[pos:m.start()]))
+            b = unit("lt", len(m.group(0))); b.string = m.group(0)
+            parts.append(b); pos = m.end(); n += 1
+        if not parts:
+            continue
+        if pos < len(t):
+            parts.append(NavigableString(t[pos:]))
+        for x in parts:
+            s.insert_before(x)
+        s.extract()
+
+    # 2. brackets around tags: "(<bdi>Yahoo/Motley Fool</bdi>)", "(<b>Al Jazeera</b>, <span class=n>24.12</span>)"
+    for par in list(body.find_all(True)):
+        if par.name in _BIDI_SKIP or _bidi_skip(par):
+            continue
+        i = 0
+        while i < len(par.contents):
+            c = par.contents[i]
+            mo = _BIDI_OPEN.search(str(c)) if isinstance(c, NavigableString) else None
+            if mo and not _bidi_skip(c):
+                inner, j, ok = [], i + 1, False
+                while j < len(par.contents) and len(inner) <= 8:
+                    d = par.contents[j]
+                    if isinstance(d, NavigableString):
+                        dt_ = str(d)
+                        mc = _BIDI_CLOSE.match(dt_)
+                        if mc:
+                            ok = True; break
+                        if _BIDI_HEB.search(dt_) or "(" in dt_ or ")" in dt_:
+                            break
+                    elif isinstance(d, Tag):
+                        if _BIDI_HEB.search(d.get_text()) or d.name in ("br", "div", "p", "li", "ul", "table"):
+                            break
+                    inner.append(d); j += 1
+                head_t = mo.group(1)
+                tail_t = mc.group(1) if ok else ""
+                txt = head_t + "".join(x.get_text() if isinstance(x, Tag) else str(x) for x in inner) + tail_t
+                if ok and inner and (re.search(r"[A-Za-z]", txt) or any(_is_num(x) for x in inner)):
+                    close = par.contents[j]
+                    b = unit("lt", len(txt) + 2)
+                    c.replace_with(NavigableString(str(c)[:mo.start()]))
+                    close.replace_with(NavigableString(str(close)[mc.end():]))
+                    b.append(NavigableString("(" + head_t))
+                    for x in inner:
+                        b.append(x.extract())
+                    b.append(NavigableString(tail_t + ")"))
+                    par.insert(i + 1, b); n += 1
+                    i += 2
+                    continue
+            i += 1
+
+    # 3. a ticker and its move stay together: "MRVL -2.4%"
+    for num in list(body.find_all("span")):
+        if not _is_num(num) or _bidi_skip(num):
+            continue
+        prev = num.previous_sibling
+        if isinstance(prev, NavigableString):
+            if str(prev) in (" ", "\u00a0"):
+                el = prev.previous_sibling
+                if isinstance(el, Tag) and el.name in ("span", "b", "strong", "bdi") and _BIDI_TICK_EL.match(el.get_text()) \
+                        and not _is_num(el):
+                    u = unit("u"); el.insert_before(u)
+                    u.append(el.extract()); u.append(prev.extract()); u.append(num.extract()); n += 1
+                continue
+            m = _BIDI_TICK.search(str(prev))
+            if m:
+                rest = str(prev)[:m.start()]
+                u = unit("u")
+                prev.replace_with(NavigableString(rest)) if rest else prev.extract()
+                num.insert_before(u)
+                u.append(NavigableString(m.group(0)))
+                u.append(num.extract()); n += 1
+    # 4. English quotes: a short one never wraps, a long one gets its own left-to-right line
+    for el in list(body.find_all(["bdi", "q", "span", "i", "em"])):
+        if _bidi_skip(el) or el.find(True):
+            continue
+        t = el.get_text().strip()
+        if len(t) < 3 or _BIDI_HEB.search(t) or not re.match(r'^["“\'‘].*["”\'’]$', t) or not re.search(r"[A-Za-z]{2}", t):
+            continue
+        el["dir"] = "ltr"
+        el["class"] = (el.get("class") or []) + (["mm-q1"] if len(t) <= _BIDI_SHORT else ["mm-qb"])
+        if len(t) > _BIDI_SHORT:   # its own line: a comma right after it would open the next line
+            nx = el.next_sibling
+            if isinstance(nx, NavigableString) and re.match(r"^\s*,", nx):
+                nx.replace_with(NavigableString(re.sub(r"^\s*,\s*", "", nx)))
+        n += 1
+
+    # 5. a list of left-to-right items inside a Hebrew line ("SOX -0.90%, -4.4%", "18.6B, Reuters") reads as one
+    #    left-to-right run, so a comma never jumps to the other side of its number
+    for par in list(body.find_all(True)):
+        if par.name in _BIDI_SKIP or _bidi_skip(par) or par.name in ("table", "tr", "ul", "ol", "thead", "tbody"):
+            continue
+        kids = list(par.contents)
+        i = 0
+        while i < len(kids):
+            run, j = [], i
+            while j < len(kids):
+                d = kids[j]
+                if isinstance(d, NavigableString):
+                    if _BIDI_HEB.search(d) or "(" in d or ")" in d or "\n" in d.strip("\n"):
+                        break
+                elif isinstance(d, Tag):
+                    if d.name in ("br", "div", "p", "li", "ul", "ol", "table", "section", "h2", "h3", "svg") \
+                            or _BIDI_HEB.search(d.get_text()) or "mm-qb" in (d.get("class") or []):
+                        break
+                else:
+                    break
+                run.append(d); j += 1
+            while run and isinstance(run[-1], NavigableString) and not re.search(r"[A-Za-z0-9%$]", run[-1]):
+                run.pop()
+            while run and isinstance(run[0], NavigableString) and not re.search(r"[A-Za-z0-9%$]", run[0]):
+                run.pop(0)
+            items = [x for x in run if isinstance(x, Tag)]
+            txt = "".join(x.get_text() if isinstance(x, Tag) else str(x) for x in run)
+            if len(items) >= 2 and re.search(r"[,;]", txt) and len(run) >= 3:
+                b = unit("lt", len(txt))
+                run[0].insert_before(b)
+                for x in run:
+                    b.append(x.extract())
+                n += 1
+                kids = list(par.contents); i = kids.index(b) + 1
+                continue
+            i = max(j, i + 1)
+
+    # 6. a Hebrew bracket that opens or closes on a Latin word or a number, "(MP +3.69% אחרי … USAR +4.6%)":
+    #    a right-to-left mark just inside the bracket keeps it on the Hebrew side
+    texts = [t for t in body.find_all(string=True) if not _bidi_skip(t)]
+    def _next_char(idx, pos):
+        t = str(texts[idx])[pos:]
+        while not t.strip() and idx + 1 < len(texts):
+            idx += 1; t = str(texts[idx])
+        return t.lstrip()[:1]
+    def _prev_char(idx, pos):
+        t = str(texts[idx])[:pos]
+        while not t.strip() and idx > 0:
+            idx -= 1; t = str(texts[idx])
+        return t.rstrip()[-1:]
+    edits = {}
+    for k, t in enumerate(texts):
+        st_ = str(t)
+        if "(" not in st_ and ")" not in st_:
+            continue
+        out_, changed = [], False
+        for pos, ch in enumerate(st_):
+            if ch == ")" and re.match(r"[A-Za-z0-9%$+\-]", _prev_char(k, pos) or " "):
+                out_.append("\u200f"); changed = True
+            out_.append(ch)
+            if ch == "(" and re.match(r"[A-Za-z0-9$+\-\u2212]", _next_char(k, pos + 1) or " "):
+                out_.append("\u200f"); changed = True
+        if changed:
+            edits[k] = "".join(out_)
+    for k, v in edits.items():
+        texts[k].replace_with(NavigableString(v)); n += 1
+
+    if n:
+        st = soup.new_tag("style", attrs={"id": "mm-bidi"})
+        st.string = BIDI_CSS
+        (soup.head or soup).append(st)
+    return n
+
+
 def clean_page(raw, item, has_pdf):
     from bs4 import BeautifulSoup, Comment
     if "<body" not in raw.lower():  # content-only page (designer output) – wrap it into a full document
@@ -200,6 +415,7 @@ def clean_page(raw, item, has_pdf):
 """
     head.insert(0, BeautifulSoup(head_html, "html.parser"))
     fix_headline(soup)  # after the head exists: its CSS goes into the head
+    fix_bidi(soup)      # bracketed sources and ticker+move as unbroken left-to-right units
     if not head.find("meta", attrs={"name": "viewport"}):
         head.insert(0, BeautifulSoup('<meta name="viewport" content="width=device-width, initial-scale=1">', "html.parser"))
     if not head.find("meta", charset=True):
@@ -483,8 +699,20 @@ def main():
     ap.add_argument("--source", help="slug של הארטיפקט המקורי (למניעת כפילויות)")
     ap.add_argument("--source-version", help="גרסת הארטיפקט המקורי")
     ap.add_argument("--rebuild", action="store_true")
+    ap.add_argument("--fix-bidi", metavar="FILE", help="מתקן במקום סוגריים/טיקרים בעמוד (גם לעמוד הארטיפקט)")
     a = ap.parse_args()
 
+    if a.fix_bidi:
+        from bs4 import BeautifulSoup
+        f = Path(a.fix_bidi); raw = f.read_text(encoding="utf-8")
+        soup = BeautifulSoup(raw, "html.parser")
+        for el in soup.find_all("style", id="mm-bidi"):
+            el.decompose()
+        cnt = fix_bidi(soup)
+        out_ = str(soup)
+        if raw.lstrip().lower().startswith("<!doctype") and not out_.lstrip().lower().startswith("<!doctype"):
+            out_ = "<!DOCTYPE html>\n" + out_
+        f.write_text(out_, encoding="utf-8"); print(f"bidi: {cnt} units"); return
     if a.rebuild:
         rebuild(); print("rebuilt"); return
     for req in ("type", "date", "title", "html"):

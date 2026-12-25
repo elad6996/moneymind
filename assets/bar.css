@@ -25,3 +25,19 @@
 .mm-foot .mm-disc{background:#141922;border:1px solid #2a2f3a;border-inline-start:4px solid #e6b84c;border-radius:10px;padding:14px 16px;color:#e8e3d6;font-size:15.5px}
 .mm-foot .mm-disc b{color:#e6b84c}
 @media (max-width:420px){.mm-wm b{font-size:16px}}
+/* 25.12.2026: the logo and the name never touch – the brand keeps its full width and the nav gives way */
+.mm-brand{flex:0 0 auto;gap:10px}
+.mm-brand img{flex:none}
+.mm-wm{flex:none}
+.mm-nav{flex:0 1 auto;min-width:0;gap:6px}
+.mm-link,.mm-btn{white-space:nowrap}
+@media (max-width:420px){
+ .mm-bar .mm-in{gap:8px;padding:0 12px}
+ .mm-brand{gap:9px}
+ .mm-brand img{height:30px}
+ .mm-wm b{font-size:15px;letter-spacing:.05em}
+ .mm-wm i{font-size:11px;letter-spacing:.12em}
+ .mm-link{padding:8px 6px;font-size:15px}
+ .mm-btn{padding:8px 10px;gap:4px}
+}
+@media (max-width:359px){.mm-link{display:none}}
