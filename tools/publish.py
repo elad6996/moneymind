@@ -338,6 +338,39 @@ def fix_bidi(soup):
     return n
 
 
+# the share button (his request, 25.12.2026): opens the phone's share sheet with the briefing's permanent link
+# (WhatsApp is one tap), or copies it where there is no share sheet; assets/share.js
+SHARE_BTN = ('<button type="button" class="mm-btn mm-share mm-ghost" aria-label="שיתוף הקישור">'
+             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>'
+             'שיתוף</button>')
+
+
+def refresh_bars():
+    """Give every published page the current site bar (share button, script) without touching its content."""
+    from bs4 import BeautifulSoup
+    count = 0
+    for f in sorted((ROOT / "b").glob("*/index.html")):
+        raw = f.read_text(encoding="utf-8")
+        soup = BeautifulSoup(raw, "html.parser")
+        nav = soup.select_one(".mm-bar .mm-nav")
+        if nav is None:
+            continue
+        changed = False
+        if not nav.select_one(".mm-share"):
+            pdf = nav.select_one("a.mm-btn")
+            frag = BeautifulSoup(SHARE_BTN, "html.parser")
+            (pdf.insert_before(frag) if pdf else nav.append(frag)); changed = True
+        head = soup.head
+        if head is not None and not head.find("script", src=re.compile(r"assets/share\.js$")):
+            head.append(BeautifulSoup('<script src="../../assets/share.js" defer></script>', "html.parser")); changed = True
+        if changed:
+            out = str(soup)
+            if not out.lstrip().lower().startswith("<!doctype"):
+                out = "<!doctype html>\n" + out
+            f.write_text(out, encoding="utf-8"); count += 1
+    return count
+
+
 def clean_page(raw, item, has_pdf):
     from bs4 import BeautifulSoup, Comment
     if "<body" not in raw.lower():  # content-only page (designer output) – wrap it into a full document
@@ -412,6 +445,7 @@ def clean_page(raw, item, has_pdf):
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
 <link rel="stylesheet" href="../../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../assets/bar.css">
+<script src="../../assets/share.js" defer></script>
 """
     head.insert(0, BeautifulSoup(head_html, "html.parser"))
     fix_headline(soup)  # after the head exists: its CSS goes into the head
@@ -428,7 +462,7 @@ def clean_page(raw, item, has_pdf):
                f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>PDF</a>') if has_pdf else ""
     bar = f"""<div class="mm-bar" dir="rtl" lang="he"><div class="mm-in">
 <a class="mm-brand" href="../../" aria-label="MONEY MIND – כל הסיכומים"><img src="../../assets/logo.png" alt=""><span class="mm-wm"><b>MONEY MIND</b><i>ELAD YAKOV</i></span></a>
-<nav class="mm-nav"><a class="mm-link" href="../../">כל הסיכומים</a>{pdf_btn}</nav>
+<nav class="mm-nav"><a class="mm-link" href="../../">כל הסיכומים</a>{SHARE_BTN}{pdf_btn}</nav>
 </div></div>"""
     foot = f"""<div class="mm-foot" dir="rtl" lang="he"><div class="mm-in">
 <p class="mm-disc"><b>הבהרה:</b> {DISCLAIMER}</p>
@@ -699,6 +733,7 @@ def main():
     ap.add_argument("--source", help="slug של הארטיפקט המקורי (למניעת כפילויות)")
     ap.add_argument("--source-version", help="גרסת הארטיפקט המקורי")
     ap.add_argument("--rebuild", action="store_true")
+    ap.add_argument("--refresh-bars", action="store_true", help="מעדכן את הפס העליון (כפתור שיתוף) בכל העמודים שפורסמו")
     ap.add_argument("--fix-bidi", metavar="FILE", help="מתקן במקום סוגריים/טיקרים בעמוד (גם לעמוד הארטיפקט)")
     a = ap.parse_args()
 
@@ -713,6 +748,8 @@ def main():
         if raw.lstrip().lower().startswith("<!doctype") and not out_.lstrip().lower().startswith("<!doctype"):
             out_ = "<!DOCTYPE html>\n" + out_
         f.write_text(out_, encoding="utf-8"); print(f"bidi: {cnt} units"); return
+    if a.refresh_bars:
+        print(f"bars refreshed: {refresh_bars()} pages"); return
     if a.rebuild:
         rebuild(); print("rebuilt"); return
     for req in ("type", "date", "title", "html"):
