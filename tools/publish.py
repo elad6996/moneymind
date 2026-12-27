@@ -291,7 +291,11 @@ def fix_bidi(soup):
                 run.pop(0)
             items = [x for x in run if isinstance(x, Tag)]
             txt = "".join(x.get_text() if isinstance(x, Tag) else str(x) for x in run)
-            if len(items) >= 2 and re.search(r"[,;]", txt) and len(run) >= 3:
+            # a run that opens with a bare number ("85% (FedWatch)", "$45,000. ETH", "200, RSI") or holds a full stop between
+            # sentences must keep the Hebrew order: grouping it would put the source before its number (fixed 27.12.2026)
+            head_ = run[0].get_text() if run and isinstance(run[0], Tag) else (str(run[0]) if run else "")
+            mixed = bool(re.match(r"^[\s$\d.,:%+\-\u2212\u2013]*\d[\s$\d.,:%+\-\u2212\u2013]*(?:bp|[KMBT])?$", head_)) or bool(re.search(r"[.;]\s", txt))
+            if len(items) >= 2 and re.search(r"[,;]", txt) and len(run) >= 3 and not mixed:
                 b = unit("lt", len(txt))
                 run[0].insert_before(b)
                 for x in run:
@@ -492,10 +496,11 @@ def make_pdf(page_path, pdf_path):
         pg.emulate_media(media="screen", color_scheme="light")
         pg.add_style_tag(content=(
             ".mm-bar{position:static!important;box-shadow:none!important}.mm-nav{display:none!important}"
-            ".pdfdl,#rf,#rfmsg{display:none!important}"
+            ".pdfdl,#rf,#rfmsg,.more>summary::after{display:none!important}"
             # whole sections/tables may span pages (keeping them whole left blank pages); small blocks stay whole
             "tr,li,figure,.card,.kpi,.tile,.box,.fig,.chart,.deep,.leg,.cbox,.cfig,.sig,.bp{break-inside:avoid}"
             "h1,h2,h3{break-after:avoid;break-inside:avoid}.mm-foot{break-inside:avoid}"))
+        pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")  # the PDF is the full version
         pg.evaluate("document.fonts.ready")
         pg.wait_for_timeout(700)
         pg.pdf(path=str(pdf_path), format="A4", print_background=True,
@@ -539,6 +544,7 @@ def phone_check(page_path, width=390):
         def run():
             pg = b.new_page(viewport={"width": width, "height": 900}, color_scheme="dark")
             pg.goto(page_path.resolve().as_uri(), wait_until="load"); pg.wait_for_timeout(300)
+            pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
             r = pg.evaluate(_PHONE_JS); pg.close(); return r
         r = run()
         if r["narrow"]:

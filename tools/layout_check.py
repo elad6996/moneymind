@@ -109,6 +109,7 @@ def scan(b, page_path):
     pg, found = _open(b, page_path), {}
     for w in WIDTHS:
         pg.set_viewport_size({"width": w, "height": 900})
+        pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")  # check the folded parts too
         r = pg.evaluate(_JS)
         items = list(r["items"])
         if r["sw"] > r["vw"] + 1:
