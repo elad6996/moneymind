@@ -726,6 +726,21 @@ def rebuild():
 
 
 # ---------------------------------------------------------------- main
+def link_weekly(items, bid):
+    """Links the pair; returns the id of the other page if it exists."""
+    import weekly_series
+    weekly_series.link(items, bid)
+    return next((i for i in weekly_series.pair(items, bid) if i and i != bid), None)
+
+
+def refresh_page(bid):
+    from layout_check import check
+    page = ROOT / "b" / bid / "index.html"
+    _, left = check(page)
+    print(f"{bid}: layout", "clean" if not left else f"NOT CLEAN {left}", file=sys.stderr)
+    make_pdf(page, page.parent / "briefing.pdf")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--type", choices=list(TYPES))
@@ -741,7 +756,14 @@ def main():
     ap.add_argument("--rebuild", action="store_true")
     ap.add_argument("--refresh-bars", action="store_true", help="מעדכן את הפס העליון (כפתור שיתוף) בכל העמודים שפורסמו")
     ap.add_argument("--fix-bidi", metavar="FILE", help="מתקן במקום סוגריים/טיקרים בעמוד (גם לעמוד הארטיפקט)")
+    ap.add_argument("--link-weekly", metavar="ID", help="מחבר סיכום שבועי והכנה לשבוע שכבר פורסמו (חלק 1 וחלק 2)")
     a = ap.parse_args()
+
+    if a.link_weekly:
+        o = link_weekly(load(), a.link_weekly)
+        for i in (a.link_weekly, o):
+            if i: refresh_page(i)
+        print("linked:", a.link_weekly, "<->", o); return
 
     if a.fix_bidi:
         from bs4 import BeautifulSoup
@@ -775,6 +797,10 @@ def main():
     raw = Path(a.html).read_text(encoding="utf-8")
     has_pdf_src = bool(a.pdf and Path(a.pdf).exists())
     (out / "index.html").write_text(clean_page(raw, item, True), encoding="utf-8")
+    # weekly review + weekly prep are one series in two parts: link them both ways (tools/weekly_series.py)
+    partner = None
+    if a.type in ("weekly-review", "weekly-prep"):
+        partner = link_weekly([i for i in load() if i["id"] != bid] + [item], bid)
     # phone check on every publish: squeezed multi-column blocks are stacked to one column on phones
     try:
         for w in phone_check(out / "index.html"):
@@ -800,6 +826,8 @@ def main():
             raise
         print("pdf render failed, using supplied pdf:", ex, file=sys.stderr)
         shutil.copyfile(a.pdf, out / "briefing.pdf")
+    if partner:  # the other part changed too: check it and refresh its PDF
+        refresh_page(partner)
     item["pdf"] = True
     make_og(item, out / "og.jpg")
 

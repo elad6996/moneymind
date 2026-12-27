@@ -275,13 +275,34 @@ td{border-bottom:1px solid var(--rule);padding:10px 8px 10px 0;vertical-align:to
 @media print{h2,h3{break-after:avoid}.kpi,.cbox,tr,li,.alert,.bond,.mv,.side,.dy,.card,.exp{break-inside:avoid}.band{padding-block:14px}}
 
 </style>
-<style id="mm-headline">h1{text-wrap:balance;hyphens:none;-webkit-hyphens:none;overflow-wrap:normal;word-break:normal}h1 .mm-nw{white-space:nowrap;unicode-bidi:isolate;direction:ltr}</style></head>
+<style id="mm-headline">h1{text-wrap:balance;hyphens:none;-webkit-hyphens:none;overflow-wrap:normal;word-break:normal}h1 .mm-nw{white-space:nowrap;unicode-bidi:isolate;direction:ltr}</style><style id="mm-series">
+.mm-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0 0 20px;padding:4px;border-radius:14px;background:var(--panel);max-width:460px}
+.mm-steps>*{display:block;padding:9px 12px;border-radius:11px;text-align:center;text-decoration:none;color:var(--ink);font:600 16px/1.3 Heebo,sans-serif}
+.mm-steps small{display:block;font:700 15px/1.3 Rubik,sans-serif;color:var(--mut)}
+.mm-steps .on{background:var(--acc);color:var(--bg)}.mm-steps .on small{color:var(--bg)}
+.mm-steps a{color:var(--acc)}.mm-steps .off{color:var(--mut)}
+.mm-next{display:block;text-decoration:none;color:var(--ink);background:var(--accs);border:2px solid var(--acc);border-radius:16px;padding:20px 18px;margin:26px 0 20px}
+.mm-next .k{display:block;font:700 16px/1.4 Rubik,sans-serif;color:var(--acc)}
+.mm-next .t{display:block;font:700 23px/1.35 Rubik,sans-serif;margin:4px 0 0;text-wrap:balance}
+.mm-next ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.mm-next li{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:11px;padding:11px 12px;font:600 17px/1.3 Heebo,sans-serif}
+.mm-next li b{flex:1;font:inherit}
+.mm-next li .w{font:700 15px/1.3 Rubik,sans-serif;color:var(--acc);white-space:nowrap}
+.mm-next .go2{display:block;margin:14px 0 0;background:var(--acc);color:var(--bg);border-radius:12px;padding:14px;text-align:center;font:700 18px/1.3 Rubik,sans-serif}
+.mm-from{display:block;text-decoration:none;color:var(--ink);background:var(--panel);border-right:4px solid var(--acc);border-radius:12px;padding:14px 16px;margin:18px 0 0;max-width:720px}
+.mm-from .k{display:block;font:700 15px/1.4 Rubik,sans-serif;color:var(--acc)}
+.mm-from .t{display:block;font:700 18px/1.4 Rubik,sans-serif;margin:2px 0 0}
+.mm-from .g{display:block;font:600 16px/1.4 Heebo,sans-serif;color:var(--mut);margin:4px 0 0}
+.mm-steps a:focus-visible,.mm-next:focus-visible,.mm-from:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media(max-width:760px){.mm-next ul{grid-template-columns:minmax(0,1fr)}.mm-next .t{font-size:21px}}
+@media print{.mm-next,.mm-from,.mm-next li{break-inside:avoid}}
+</style></head>
 <body><div class="mm-bar" dir="rtl" lang="he"><div class="mm-in">
 <a aria-label="MONEY MIND – כל הסיכומים" class="mm-brand" href="../../"><img alt="" src="../../assets/logo.png"/><span class="mm-wm"><b>MONEY MIND</b><i>ELAD YAKOV</i></span></a>
 <nav class="mm-nav"><a class="mm-link" href="../../">כל הסיכומים</a><button aria-label="שיתוף הקישור" class="mm-btn mm-share mm-ghost" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path></svg>שיתוף</button><a class="mm-btn" download="" href="briefing.pdf"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"></path></svg>PDF</a></nav>
 </div></div>
 <main dir="rtl" lang="he">
-<section class="band"><div class="wrap">
+<section class="band"><div class="wrap"><nav aria-label="הסיכום וההכנה" class="mm-steps mm-ser"><a href="https://elad6996.github.io/moneymind/b/2026-12-27-weekly-review/"><small>חלק 1</small>מה קרה</a><span aria-current="page" class="on"><small>חלק 2</small>מה מכריע</span></nav>
 <p class="kicker"><b>📅 הכנה לשבוע המסחר</b><br/><span class="n">28.12.2026–1.1.2027</span><br/>ארבעה ימי מסחר. שישי <span class="n">1.1</span> סגור.</p>
 <h1>השבוע תלוי בחתימה אחת ובשלושה מכרזים</h1>
 <p class="asof">נכון ל־<span class="n">27.12</span>, <span class="n">20:40</span> ישראל</p>
@@ -297,8 +318,8 @@ td{border-bottom:1px solid var(--rule);padding:10px 8px 10px 0;vertical-align:to
 <div class="kpi"><div class="l"><bdi>BTC</bdi></div><div class="v"><span class="n">$50,140</span></div><div class="c"><span class="n up">+7.0%</span> <span class="t">ב־<span class="n">7</span> ימים</span></div></div>
 </div>
 <p class="note kn">סגירת <span class="n">24.12</span>, שינוי שבועי מול <span class="n">18.12</span>. <bdi>BTC</bdi> נכון ל־<span class="n">27.12</span>, <span class="n">20:39</span> ישראל.</p>
-<p class="rt"><b>כ־<span class="n">4</span> דקות קריאה.</b> מה קרה בשבוע שעבר ולמה: <a href="https://elad6996.github.io/moneymind/b/2026-12-27-weekly-review/" style="color:var(--acc);font-weight:700">בסיכום השבועי</a>.</p>
-</div></section>
+<p class="rt"><b>כ־<span class="n">4</span> דקות קריאה.</b></p>
+<a class="mm-from mm-ser" href="https://elad6996.github.io/moneymind/b/2026-12-27-weekly-review/"><span class="k">המשך מחלק 1 · התזה של השבוע</span><span class="t">ראלי של הקלה: הרוחב אמיתי, הכסף הגדול עוד לא נכנס</span><span class="g">לסיכום המלא של מה שקרה ←</span></a></div></section>
 <section class="band sec"><div class="wrap">
 <h2>לוח השבוע: ארבעה ימים, ושתי הכרעות</h2>
 <p class="wkk"><span>שעון ישראל, ובסוגריים ניו יורק</span><span><i></i>מודגש: האירועים שמכריעים</span><span>🔗 הסיפור המתגלגל שהאירוע שייך אליו</span></p>
