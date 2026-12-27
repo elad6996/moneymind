@@ -495,7 +495,7 @@ def make_pdf(page_path, pdf_path):
             ".pdfdl,#rf,#rfmsg{display:none!important}"
             # whole sections/tables may span pages (keeping them whole left blank pages); small blocks stay whole
             "tr,li,figure,.card,.kpi,.tile,.box,.fig,.chart,.deep,.leg,.cbox,.cfig,.sig,.bp{break-inside:avoid}"
-            "h1,h2,h3{break-after:avoid}.mm-foot{break-inside:avoid}"))
+            "h1,h2,h3{break-after:avoid;break-inside:avoid}.mm-foot{break-inside:avoid}"))
         pg.evaluate("document.fonts.ready")
         pg.wait_for_timeout(700)
         pg.pdf(path=str(pdf_path), format="A4", print_background=True,
