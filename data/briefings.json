@@ -349,5 +349,18 @@
   "source": "a30e3f1b-432f-43df-b5e3-65e76dba5928",
   "source_version": "1798207728-e07a",
   "pdf": true
+ },
+ {
+  "id": "2026-12-27-weekly-review",
+  "type": "weekly-review",
+  "type_label": "סיכום שבועי",
+  "date": "2026-12-27",
+  "time": "",
+  "title": "סיכום שבועי 21–24.12",
+  "summary": "S&P עלה 1.78% וחזר מעל ממוצע 200 ימים, SOX ירד 4.4% על חוק ייצוא השבבים, וה־10Y נסגר ב־5.04%",
+  "published_at": "2026-12-27T16:53:49+00:00",
+  "source": "ed6929c5-320d-40af-a67b-39a307e28111",
+  "source_version": "1798390423-4db5",
+  "pdf": true
  }
 ]
