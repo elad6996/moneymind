@@ -773,10 +773,10 @@ def build_index(items):
 <noscript><style>.hero,.hero .in{{height:auto!important}}.hero .in{{padding-bottom:72px!important}}#globe,.filters{{display:none!important}}</style></noscript>
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">{symbols}</svg>
-<header class="hero"><canvas id="globe" role="img" aria-label="גלובוס מסתובב עם מרכזי המסחר בעולם, מוקף בטבעת של נרות יפניים"></canvas>{"".join(f'<span class="lab" aria-hidden="true">{c}</span>' for c in ("ניו יורק", "לונדון", "תל אביב", "הונג קונג", "טוקיו"))}<div class="in">
+<header class="hero"><canvas id="globe" role="img" aria-label="גלובוס מסתובב שצובע כל מדינה לפי השינוי היומי בבורסה שלה: ירוק עלייה, אדום ירידה. סביבו טבעת של נרות יפניים"></canvas><div class="in">
 <div class="brand"><img alt="" src="assets/logo.png"><div dir="ltr"><b>MONEY MIND</b><span>ELAD YAKOV</span></div></div>
-<div class="txt"><h1>מפת השוק</h1><p>כל הבריפינגים, ההכנות והסיכומים במקום אחד.</p></div>
-</div><div id="grab" tabindex="0" role="application" aria-label="גלובוס: גוררים לכל כיוון, או משתמשים בחיצים"></div></header>
+<div class="txt"><h1>מפת השוק</h1><p id="read" aria-live="polite"><span>כל הבריפינגים, ההכנות</span><span>והסיכומים במקום אחד.</span></p></div>
+</div><div id="grab" tabindex="0" role="application" aria-label="גלובוס: גוררים לכל כיוון או משתמשים בחיצים, ולוחצים על עיר לפרטי הבורסה"></div></header>
 <main>
 {main}
 <footer><p><b>הבהרה:</b> {DISCLAIMER}</p>

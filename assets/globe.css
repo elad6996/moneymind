@@ -7,7 +7,15 @@
 #grab:active{cursor:grabbing}
 #grab:focus-visible{outline:none;box-shadow:0 0 0 1px #e6b84c}
 .hero .in{position:relative;max-width:860px;margin:0 auto;padding:18px 16px 0;pointer-events:none}
-.hero .lab{position:absolute;left:0;top:0;opacity:0;font:500 15px/1.2 Heebo,sans-serif;color:#fff3d6;text-shadow:0 0 8px #060a18,0 0 3px #060a18;white-space:nowrap;pointer-events:none}
+.hero .lab{position:absolute;left:0;top:0;opacity:0;font:500 15px/1.15 Heebo,sans-serif;color:#f4f6fb;text-align:center;text-shadow:0 0 3px #060a18,0 0 6px #060a18,0 0 12px #060a18;white-space:nowrap;pointer-events:none}
+.hero .lab b,.hero .pc{font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.hero .lab b{display:block}
+.hero .u{color:#5fe6a8}
+.hero .d{color:#ff8c8c}
+.hero #read{min-height:52px;max-width:none}
+.hero #read>span{display:block;white-space:nowrap}
+.hero #read strong{color:#fff;font-weight:700}
+.hero #read bdi{white-space:nowrap}
 .hero .brand{display:flex;align-items:center;gap:12px}
 .hero .brand img{display:inline;height:50px;width:auto;flex:none}
 .hero .brand b{display:block;font:700 20px/1.1 Rubik,sans-serif;letter-spacing:.05em;color:#e6b84c;white-space:nowrap}
