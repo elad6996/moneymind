@@ -18,7 +18,7 @@
   5. מעדכן את data/briefings.json, את דף הבית ואת הלינקים הקבועים (latest).
 אחרי הריצה: git add -A && git commit && git push.
 """
-import argparse, datetime as dt, html, json, os, re, shutil, sys
+import argparse, base64, datetime as dt, html, json, os, re, shutil, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -507,6 +507,22 @@ def _browser():
     return p, p.chromium.launch()
 
 
+def _light_pdf_fonts(pg):
+    """In the open tab only: same Rubik/Heebo, one file per weight. Chromium draws variable fonts into a PDF as
+    shapes, which more than doubles its size. The page file is never touched; on any problem the page's own fonts stay."""
+    css = ROOT / "tools" / "pdf_fonts" / "fonts.css"
+    try:
+        text = re.sub(r"url\((.+?)\)", lambda m: "url(data:font/woff2;base64,"
+                      + base64.b64encode((css.parent / m[1]).read_bytes()).decode() + ")", css.read_text(encoding="utf-8"))
+        links = 'link[rel="stylesheet"][href*="assets/fonts/fonts.css"]'
+        if not pg.locator(links).count():
+            return
+        pg.add_style_tag(content=text)
+        pg.evaluate("s => document.querySelectorAll(s).forEach(l => l.remove())", links)
+    except Exception as ex:
+        print("light pdf fonts skipped:", ex, file=sys.stderr)
+
+
 def make_pdf(page_path, pdf_path):
     p, b = _browser()
     try:
@@ -520,6 +536,7 @@ def make_pdf(page_path, pdf_path):
             "tr,li,figure,.card,.kpi,.tile,.box,.fig,.chart,.deep,.leg,.cbox,.cfig,.sig,.bp{break-inside:avoid}"
             "h1,h2,h3{break-after:avoid;break-inside:avoid}.mm-foot{break-inside:avoid}"))
         pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")  # the PDF is the full version
+        _light_pdf_fonts(pg)
         pg.evaluate("document.fonts.ready")
         pg.wait_for_timeout(700)
         pg.pdf(path=str(pdf_path), format="A4", print_background=True,
