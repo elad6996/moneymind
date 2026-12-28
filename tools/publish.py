@@ -700,15 +700,17 @@ def build_index(items):
 <link rel="stylesheet" href="assets/site.css">
 {theme_tags("")}
 </head><body>
+<div class="ghero"><canvas id="globe" role="img" aria-label="גלובוס מסתובב עם מרכזי המסחר בעולם, מוקף בטבעת של נרות יפניים"></canvas>{"".join(f'<span class="lab" aria-hidden="true">{c}</span>' for c in ("ניו יורק", "לונדון", "תל אביב", "הונג קונג", "טוקיו"))}
 <header class="top"><div class="in">
 <a class="brand" href="./"><img src="assets/logo.png" alt=""><span class="wmb"><span class="wm">MONEY MIND</span><span class="by">ELAD YAKOV</span></span></a>
 </div></header>
-<main class="in">
-<section class="hero">
+<div class="in"><section class="hero txt">
 <p class="kick">סיכומי שוק · וול סטריט · בעברית</p>
 <h1>כל מה שצריך לדעת לפני ואחרי המסחר</h1>
 <p class="lead">בריפינג בוקר, הכנה לפתיחה, עדכונים שוטפים וסקירות שבועיות. נפתח בכל טלפון ובכל דפדפן.</p>
-</section>
+</section></div>
+<div id="grab" tabindex="0" role="application" aria-label="גלובוס: גוררים לצדדים, או משתמשים בחיצים"></div></div>
+<main class="in">
 {f'<section class="latest"><h2 class="sh">הסיכום האחרון</h2>{card(latest, True)}</section>' if latest else '<p class="empty">הסיכום הראשון יעלה בקרוב.</p>'}
 {f'<nav class="quick" aria-label="קיצורים">{quick}</nav>' if quick else ""}
 {f'<section class="arch"><div class="ah"><h2 class="sh">ארכיון</h2><div class="filters" role="group" aria-label="סינון לפי סוג">{chips}</div></div>{arch}</section>' if arch else ""}
@@ -724,6 +726,7 @@ document.querySelectorAll('.arch .card').forEach(function(c){{c.hidden=!(f==='al
 document.querySelectorAll('.arch .day').forEach(function(d){{d.hidden=!d.querySelector('.card:not([hidden])')}});
 }})}})}})();
 </script>
+<script src="assets/globe.js" defer></script>
 </body></html>"""
     (ROOT / "index.html").write_text(page, encoding="utf-8")
 

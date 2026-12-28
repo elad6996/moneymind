@@ -66,3 +66,28 @@ a{color:inherit}
 .foot p b{color:#e6b84c}
 .foot .own{color:#e6b84c;font-weight:600;direction:ltr;text-align:right}
 @media (max-width:420px){.wm{font-size:19px}.card .hit{padding-inline-end:78px}}
+
+/* 28.12.2026: גלובוס בראש דף הבית (assets/globe.js). כהה תמיד, גם בתצוגה בהירה */
+.ghero{position:relative;isolation:isolate;overflow:hidden;background:#0b0e13;color:#f4efe3;padding-bottom:calc(min(87.7vw,420px) + 40px)}
+#globe{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
+#grab{position:absolute;border-radius:50%;touch-action:pan-y;cursor:grab;outline:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#grab:active{cursor:grabbing}
+#grab:focus-visible{box-shadow:0 0 0 1px #e6b84c}
+.lab{position:absolute;left:0;top:0;opacity:0;font:500 15px/1.2 Heebo,sans-serif;color:#fff3d6;text-shadow:0 0 8px #060a18,0 0 3px #060a18;white-space:nowrap;pointer-events:none}
+.ghero .top{position:relative;z-index:2;background:none;border:0}
+.ghero .hero{padding:14px 0 0}
+.ghero .kick{color:#e6b84c}
+.ghero .lead{color:#c9cdd6;text-wrap:pretty}
+.ghero+main{position:relative;margin-top:-40px}
+.ghero+main .latest .sh{margin-top:0;color:#f4efe3}
+.ghero.flat{padding-bottom:60px}
+.ghero.flat #grab{display:none}
+@media (min-width:700px),(min-width:600px) and (max-height:540px){
+.ghero{display:flex;flex-direction:column;height:clamp(420px,calc(100svh - 190px),560px);padding-bottom:0}
+.ghero>.in{width:100%;flex:1;display:flex}
+.ghero .hero{width:40%;margin-block:auto;padding:0 0 40px}
+.ghero .hero h1{font-size:clamp(30px,4.2vw,46px);text-wrap:balance}
+.ghero.flat{height:auto;padding-bottom:60px}.ghero.flat .hero{width:100%;padding:24px 0 0}
+}
+@media (min-width:600px) and (max-height:540px){.ghero{height:max(330px,calc(100svh - 40px))}.ghero .hero h1{font-size:26px}.ghero .lead{font-size:16px}.ghero .hero{padding-bottom:44px}}
+@media print{.ghero{height:auto;padding-bottom:20px}#globe,#grab,.lab{display:none}}
