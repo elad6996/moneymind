@@ -349,6 +349,22 @@ SHARE_BTN = ('<button type="button" class="mm-btn mm-share mm-ghost" aria-label=
              'שיתוף</button>')
 
 
+# dark is the default for every viewer, whatever their device is set to; a fixed side button switches to light
+# (his request, 28.12.2026); assets/theme.js + assets/theme.css
+def theme_tags(up):
+    return f'<link rel="stylesheet" href="{up}assets/theme.css">\n<script src="{up}assets/theme.js"></script>'
+
+
+def set_theme(html, up):
+    """Adds the dark default and the theme files to a full page. Safe to run again; the content is not touched."""
+    def tag(m):
+        return re.sub(r"\s+data-theme=(\"[^\"]*\"|'[^']*'|[^\s>]+)", "", m.group(0))[:-1] + ' data-theme="dark">'
+    html = re.sub(r"<html\b[^>]*>", tag, html, count=1, flags=re.I)
+    if "assets/theme.js" not in html:
+        html = html.replace("</head>", theme_tags(up) + "\n</head>", 1)
+    return html
+
+
 def refresh_bars():
     """Give every published page the current site bar (share button, script) without touching its content."""
     from bs4 import BeautifulSoup
@@ -371,7 +387,10 @@ def refresh_bars():
             out = str(soup)
             if not out.lstrip().lower().startswith("<!doctype"):
                 out = "<!doctype html>\n" + out
-            f.write_text(out, encoding="utf-8"); count += 1
+            raw = out
+        themed = set_theme(raw, "../../")
+        if changed or themed != raw:
+            f.write_text(themed, encoding="utf-8"); count += 1
     return count
 
 
@@ -478,7 +497,7 @@ def clean_page(raw, item, has_pdf):
     out = str(soup)
     if not out.lstrip().lower().startswith("<!doctype"):
         out = "<!doctype html>\n" + out
-    return out
+    return set_theme(out, "../../")
 
 
 # ---------------------------------------------------------------- rendering helpers
@@ -491,12 +510,12 @@ def _browser():
 def make_pdf(page_path, pdf_path):
     p, b = _browser()
     try:
-        pg = b.new_page(viewport={"width": 820, "height": 1200}, color_scheme="light")
+        pg = b.new_page(viewport={"width": 820, "height": 1200}, color_scheme="dark")
         pg.goto(page_path.resolve().as_uri(), wait_until="load")
-        pg.emulate_media(media="screen", color_scheme="light")
+        pg.emulate_media(media="screen", color_scheme="dark")
         pg.add_style_tag(content=(
             ".mm-bar{position:static!important;box-shadow:none!important}.mm-nav{display:none!important}"
-            ".pdfdl,#rf,#rfmsg,.more>summary::after{display:none!important}"
+            ".mm-theme,.pdfdl,#rf,#rfmsg,.more>summary::after{display:none!important}"
             # whole sections/tables may span pages (keeping them whole left blank pages); small blocks stay whole
             "tr,li,figure,.card,.kpi,.tile,.box,.fig,.chart,.deep,.leg,.cbox,.cfig,.sig,.bp{break-inside:avoid}"
             "h1,h2,h3{break-after:avoid;break-inside:avoid}.mm-foot{break-inside:avoid}"))
@@ -659,9 +678,10 @@ def build_index(items):
     og = f"{BASE}/b/{latest['id']}/og.jpg" if latest else f"{BASE}/assets/og-default.jpg"
     desc = "סיכומי שוק, הכנות למסחר וסקירות של אלעד יעקב – וול סטריט, חוזים, טק ו-AI, אנרגיה, ריבית וסנטימנט."
     page = f"""<!doctype html>
-<html lang="he" dir="rtl"><head>
+<html lang="he" dir="rtl" data-theme="dark"><head>
 {head_common("MONEY MIND – סיכומי שוק", desc, BASE + "/", og, 0)}
 <link rel="stylesheet" href="assets/site.css">
+{theme_tags("")}
 </head><body>
 <header class="top"><div class="in">
 <a class="brand" href="./"><img src="assets/logo.png" alt=""><span class="wmb"><span class="wm">MONEY MIND</span><span class="by">ELAD YAKOV</span></span></a>
@@ -754,7 +774,7 @@ def main():
     ap.add_argument("--source", help="slug של הארטיפקט המקורי (למניעת כפילויות)")
     ap.add_argument("--source-version", help="גרסת הארטיפקט המקורי")
     ap.add_argument("--rebuild", action="store_true")
-    ap.add_argument("--refresh-bars", action="store_true", help="מעדכן את הפס העליון (כפתור שיתוף) בכל העמודים שפורסמו")
+    ap.add_argument("--refresh-bars", action="store_true", help="מעדכן את הפס העליון (כפתור שיתוף, מצב כהה) בכל העמודים שפורסמו")
     ap.add_argument("--fix-bidi", metavar="FILE", help="מתקן במקום סוגריים/טיקרים בעמוד (גם לעמוד הארטיפקט)")
     ap.add_argument("--link-weekly", metavar="ID", help="מחבר סיכום שבועי והכנה לשבוע שכבר פורסמו (חלק 1 וחלק 2)")
     a = ap.parse_args()
