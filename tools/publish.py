@@ -4,16 +4,16 @@
 שימוש:
   python3 tools/publish.py --type pre-open --date 2026-12-15 \
       --title "הכנה למסחר 15.12.2026" --summary "שורת תקציר אחת" \
-      --html /path/to/index.html [--pdf /path/to/file.pdf] [--time 15:55]
+      --html /path/to/index.html [--time 15:55]
 
   python3 tools/publish.py --rebuild     # רק לבנות מחדש דף בית ולינקים קבועים
 
 מה הסקריפט עושה:
   1. מנקה את העמוד: מסיר כפתורים שעובדים רק בתוך Claude (רענון וכו'), לינקים ל-claude.ai,
      ומחליף את Google Fonts בגופנים שמאוחסנים באתר עצמו.
-  2. מוסיף פס עליון ממותג (לוגו, "כל הסיכומים", הורדת PDF), תחתית עם הסתייגות,
+  2. מוסיף פס עליון ממותג (לוגו, "כל הסיכומים", שיתוף), תחתית עם הסתייגות,
      ותגיות תצוגה מקדימה לוואטסאפ (כותרת, תקציר, תמונה).
-  3. שומר PDF (את זה שסופק, ואם אין – מפיק מהעמוד).
+  3. (PDF מבוטל כרגע, ראו PDF = False.)
   4. מייצר תמונת תצוגה מקדימה ממותגת (og.jpg) לכל סיכום.
   5. מעדכן את data/briefings.json, את דף הבית ואת הלינקים הקבועים (latest).
 אחרי הריצה: git add -A && git commit && git push.
@@ -365,12 +365,19 @@ def set_theme(html, up):
     return html
 
 
+# No PDF for now (his request, 28.12.2026): no button, no link, no file is made. True brings all of it back
+PDF = False
+PDF_BTN = re.compile(r'<a\b(?=[^>]*\bmm-btn\b)(?=[^>]*\bhref="briefing\.pdf")[^>]*>.*?</a>', re.S)
+
+
 def refresh_bars():
     """Give every published page the current site bar (share button, script) without touching its content."""
     from bs4 import BeautifulSoup
     count = 0
     for f in sorted((ROOT / "b").glob("*/index.html")):
-        raw = f.read_text(encoding="utf-8")
+        before = raw = f.read_text(encoding="utf-8")
+        if not PDF:
+            raw = PDF_BTN.sub("", raw)
         soup = BeautifulSoup(raw, "html.parser")
         nav = soup.select_one(".mm-bar .mm-nav")
         if nav is None:
@@ -389,7 +396,7 @@ def refresh_bars():
                 out = "<!doctype html>\n" + out
             raw = out
         themed = set_theme(raw, "../../")
-        if changed or themed != raw:
+        if themed != before:
             f.write_text(themed, encoding="utf-8"); count += 1
     return count
 
@@ -428,7 +435,10 @@ def clean_page(raw, item, has_pdf):
     for a in soup.find_all("a", href=True):
         h = a["href"]
         if not re.match(r"^[a-z]+:", h) and h.split("?")[0].lower().endswith(".pdf"):
-            a["href"] = "briefing.pdf"
+            if PDF:
+                a["href"] = "briefing.pdf"
+            else:
+                a.decompose()
     for m in soup.find_all("meta"):
         if (m.get("name") or "").startswith("claude:"):
             m.decompose()
@@ -482,7 +492,7 @@ def clean_page(raw, item, has_pdf):
 
     body = soup.body or soup
     pdf_btn = (f'<a class="mm-btn" href="briefing.pdf" download>'
-               f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>PDF</a>') if has_pdf else ""
+               f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>PDF</a>') if has_pdf and PDF else ""
     bar = f"""<div class="mm-bar" dir="rtl" lang="he"><div class="mm-in">
 <a class="mm-brand" href="../../" aria-label="MONEY MIND – כל הסיכומים"><img src="../../assets/logo.png" alt=""><span class="mm-wm"><b>MONEY MIND</b><i>ELAD YAKOV</i></span></a>
 <nav class="mm-nav"><a class="mm-link" href="../../">כל הסיכומים</a>{SHARE_BTN}{pdf_btn}</nav>
@@ -709,7 +719,7 @@ def card(it):
     # the day header already says the date, so the row says only what is new
     title = re.sub(r"\s+\d{1,2}\.\d{1,2}\.\d{4}(\s+\d{1,2}:\d\d)?", "", it["title"], count=1).strip() or it["title"]
     small = " · ".join(([] if title.startswith(name) else [name]) + ([f'<bdi>{e(it["time"])}</bdi>'] if it.get("time") else []))
-    pdf = f'<a class="pdf" href="b/{it["id"]}/briefing.pdf" download aria-label="הורדת PDF – {e(it["title"])}">PDF</a>' if it.get("pdf") else ""
+    pdf = f'<a class="pdf" href="b/{it["id"]}/briefing.pdf" download aria-label="הורדת PDF – {e(it["title"])}">PDF</a>' if PDF and it.get("pdf") else ""
     summ = f'<p>{home_text(it["summary"])}</p>' if it.get("summary") else ""
     return (f'<article class="row" data-type="{e(it["type"])}"><i class="ic">{icon(it["type"] if it["type"] in HOME else "all")}</i>'
             f'<div class="t"><a class="hit" href="b/{it["id"]}/" aria-label="{e(it["title"])}">{home_text(title)}</a>{f"<small>{small}</small>" if small else ""}</div>{summ}{pdf}</article>')
@@ -750,7 +760,7 @@ def build_index(items):
 
 <h2>האחרון מכל סוג</h2>
 <nav class="list" aria-label="האחרון מכל סוג">
-{home_link("#archive", "all", "כל הסיכומים", "לפי תאריך, כולל <bdi>PDF</bdi>", "down")}
+{home_link("#archive", "all", "כל הסיכומים", "הארכיון המלא, לפי תאריך", "down")}
 {chr(10).join(home_link(f"latest/{t}/", t, HOME[t][0], HOME[t][1]) for t in present)}
 </nav>
 
@@ -857,7 +867,8 @@ def refresh_page(bid):
     page = ROOT / "b" / bid / "index.html"
     _, left = check(page)
     print(f"{bid}: layout", "clean" if not left else f"NOT CLEAN {left}", file=sys.stderr)
-    make_pdf(page, page.parent / "briefing.pdf")
+    if PDF:
+        make_pdf(page, page.parent / "briefing.pdf")
 
 
 def main():
@@ -868,7 +879,7 @@ def main():
     ap.add_argument("--title")
     ap.add_argument("--summary", default="")
     ap.add_argument("--html", help="נתיב לקובץ ה-HTML של הסיכום")
-    ap.add_argument("--pdf", help="נתיב ל-PDF (אם אין – יופק מהעמוד)")
+    ap.add_argument("--pdf", help="לא בשימוש כרגע (PDF = False)")
     ap.add_argument("--id", help="מזהה ידני (ברירת מחדל: תאריך-סוג[-שעה])")
     ap.add_argument("--source", help="slug של הארטיפקט המקורי (למניעת כפילויות)")
     ap.add_argument("--source-version", help="גרסת הארטיפקט המקורי")
@@ -937,24 +948,26 @@ def main():
     except Exception as ex:
         layout = f"NOT CHECKED – {ex}"
         print("layout check failed:", ex, file=sys.stderr)
-    # the PDF is always made from the public page, so it carries the same single logo, name and closing disclaimer
-    try:
-        make_pdf(out / "index.html", out / "briefing.pdf")
-    except Exception as ex:  # fall back to the briefing's own PDF if rendering fails
-        if not has_pdf_src:
-            raise
-        print("pdf render failed, using supplied pdf:", ex, file=sys.stderr)
-        shutil.copyfile(a.pdf, out / "briefing.pdf")
-    if partner:  # the other part changed too: check it and refresh its PDF
+    if PDF:
+        # the PDF is always made from the public page, so it carries the same single logo, name and closing disclaimer
+        try:
+            make_pdf(out / "index.html", out / "briefing.pdf")
+        except Exception as ex:  # fall back to the briefing's own PDF if rendering fails
+            if not has_pdf_src:
+                raise
+            print("pdf render failed, using supplied pdf:", ex, file=sys.stderr)
+            shutil.copyfile(a.pdf, out / "briefing.pdf")
+    if partner:  # the other part changed too: check it too
         refresh_page(partner)
-    item["pdf"] = True
+    if PDF:
+        item["pdf"] = True
     make_og(item, out / "og.jpg")
 
     items = [i for i in load() if i["id"] != bid] + [item]
     save(items)
     rebuild()
     print(json.dumps({"id": bid, "url": f"{BASE}/b/{bid}/", "latest": f"{BASE}/latest/",
-                      "pdf": f"{BASE}/b/{bid}/briefing.pdf", "layout": layout}, ensure_ascii=False))
+                      **({"pdf": f"{BASE}/b/{bid}/briefing.pdf"} if PDF else {}), "layout": layout}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
