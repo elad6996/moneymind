@@ -1,5 +1,5 @@
 /* MONEY MIND – מצב תצוגה (בקשת אלעד, 28.12.2026): כהה הוא ברירת המחדל לכולם, בלי קשר להגדרת המכשיר.
-   כפתור קבוע בצד מעביר לבהיר ובחזרה, והבחירה נשמרת בדפדפן של הצופה לכל דפי האתר.
+   סמל קטן בפס העליון מעביר לבהיר ובחזרה, והבחירה נשמרת בדפדפן של הצופה לכל דפי האתר.
    נטען ב-head בלי defer, כדי שלא יהיה הבזק של הצבע הלא נכון. */
 (function () {
   var KEY = 'mm-theme', root = document.documentElement, btn;
@@ -23,7 +23,8 @@
       try { localStorage.setItem(KEY, t); } catch (e) {}
       apply(t);
     });
-    document.body.appendChild(btn);
+    // בתוך הפס העליון, אחרי הכפתורים; אף פעם לא צף על התוכן
+    (document.querySelector('.mm-bar .mm-nav') || document.querySelector('header.top .in') || document.body).appendChild(btn);
     apply(root.getAttribute('data-theme'));
   }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);

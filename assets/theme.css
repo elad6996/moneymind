@@ -1,9 +1,12 @@
-/* MONEY MIND – מצב כהה כברירת מחדל + כפתור הצד (assets/theme.js) */
+/* MONEY MIND – מצב כהה כברירת מחדל + סמל קטן בפס העליון (assets/theme.js) */
 :root[data-theme=dark]{color-scheme:dark}
 :root[data-theme=light]{color-scheme:light}
-.mm-theme{position:fixed;left:0;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:9998;box-sizing:border-box;width:28px;height:64px;margin:0;padding:0;display:grid;place-items:center;color:#e6b84c;background:#0b0e13;border:1.5px solid #e6b84c;border-left:0;border-radius:0 12px 12px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.mm-theme svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mm-theme:hover{background:#1a1f29}
-.mm-theme:focus-visible{outline:3px solid #8b95ff;outline-offset:2px}
-@media (min-width:900px){.mm-theme{width:46px;height:58px}.mm-theme svg{width:24px;height:24px}}
+.mm-theme{flex:none;box-sizing:border-box;width:36px;height:40px;margin:0;padding:0;display:grid;place-items:center;color:#c9cdd6;background:transparent;border:0;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mm-theme svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mm-theme:hover{background:#1a1f29;color:#e6b84c}
+.mm-theme:focus-visible{outline:3px solid #8b95ff;outline-offset:-2px}
+@media (max-width:420px){.mm-theme{width:30px;margin-inline-end:-6px}}
 @media print{.mm-theme{display:none!important}:root[data-theme]{color-scheme:light!important}}
+/* מקום לסמל גם בטלפון צר וגם בעמודים ישנים */
+@media (max-width:420px){.mm-bar .mm-nav{gap:4px}.mm-bar .mm-btn{padding:8px 7px;gap:4px;font-size:15px}.mm-bar .mm-btn svg{width:16px;height:16px;flex:none}}
+@media (max-width:340px){.mm-bar .mm-btn svg{display:none}}

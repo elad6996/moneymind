@@ -349,7 +349,7 @@ SHARE_BTN = ('<button type="button" class="mm-btn mm-share mm-ghost" aria-label=
              'שיתוף</button>')
 
 
-# dark is the default for every viewer, whatever their device is set to; a fixed side button switches to light
+# dark is the default for every viewer, whatever their device is set to; a small icon in the top bar switches to light
 # (his request, 28.12.2026); assets/theme.js + assets/theme.css
 def theme_tags(up):
     return f'<link rel="stylesheet" href="{up}assets/theme.css">\n<script src="{up}assets/theme.js"></script>'
