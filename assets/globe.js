@@ -44,7 +44,8 @@ float sweep=exp(-pow((aP.y-sin(uT*.35)*1.15)*7.,2.));
 c=mix(BLUE,ICE,clamp(l*l*.9+t*.22,0.,1.));c=mix(c,GOLD,e*(.45+.55*night));
 a=(.30+.75*l)*(.60+.40*t)*(.88+.12*sin(uT*1.7+s*40.))+sweep*.16+e*(.25+.6*night);
 c=mix(c,tone(h2.x)*(.72+.30*hm+.22*l),on);a=mix(a*mix(1.,.50,uF),(.40+.42*hm+.22*l+.10*t)*(.55+.45*h2.y)*(1.+(me>0.?.35:me*.35)),on); // heat: daily change of the local index
-a*=smoothstep(.12,.5,f);z=1.24+.14*t+.12*e*(1.-on)+.16*hm*on;
+float g=pow(.5+.5*sin(uT*(1.2+1.9*fract(s*17.3))+s*97.),12.)*step(.62,fract(s*53.7))*on*(.65+.35*h2.y); // sparkles in the country's own colour
+  a*=1.-.16*on*(.5+.5*sin(uT*1.7+s*40.));c=mix(c,mix(tone(h2.x),vec3(1.),.10),g);a=mix(a,1.05,g);a*=smoothstep(.12,.5,f);z=1.24+.14*t+.12*e*(1.-on)+.16*hm*on+.75*g;
 vH.yz=p.xy/max(length(p.xy),.001);vH.w=min(1./max(p.z,.2),4.)-1.;}
 else if(k<1.5){ // capital flow
 p=uG*aP;float h=fract(uT*.075+s)*1.5-.1,d=h-t,q=d>0.?exp(-d*5.):exp(-d*d*20000.),hd=exp(-d*d*22000.);
@@ -55,7 +56,7 @@ else if(k<4.5){ // average line on the candle ring
 p=uK*lean(aP,aP,1.25);float d=fract(t-uT*.03);c=mix(BLUE*1.15,ICE,pow(d,10.));a=(.26+.5*pow(d,16.))*uI;z=.68+.5*pow(d,30.);}
 else if(k<6.5){c=ICE;a=.10+.45*s*(.6+.4*sin(uT*.8+t*50.));z=.6+s*.75;gl_Position=vec4(aP.xy,0.,1.);gl_PointSize=max(z*uD,1.5);vC=vec4(c,a);return;}
 else if(k<7.5){p=uG*aP;c=mix(GOLD,mix(tone(h2.x),vec3(1.),.35),on);a=.95*uI;z=e;vH.x=2.;}
-else{p=uG*aP;float l=clamp(dot(p,vec3(-.49,.59,.64)),0.,1.);c=vec3(1.,.62,.24);a=.26*(.45+.55*t)*(1.-.85*smoothstep(.1,.8,l))*uI*(1.-.5*uF);c=mix(c,tone(h2.x),on);a=mix(a*step(id,.5),(.30+.45*hm)*(.55+.45*h2.y)*uI,on);z=e*(me>0.?1.35:1.);vH.x=1.;}
+else{p=uG*aP;float l=clamp(dot(p,vec3(-.49,.59,.64)),0.,1.);c=vec3(1.,.62,.24);a=.26*(.45+.55*t)*(1.-.85*smoothstep(.1,.8,l))*uI*(1.-.5*uF);c=mix(c,tone(h2.x),on);a=mix(a*step(id,.5),(.30+.45*hm)*(.55+.45*h2.y)*(1.+.32*sin(uT*2.1+id*1.7))*uI,on);z=e*(me>0.?1.35:1.);vH.x=1.;}
 vec3 q=place(p);gl_Position=clip(q.xy);float w=z*uD*1.35*q.z*(k<.5||k>7.5?clamp(uR/140.,.9,1.35):1.);
 a*=shown(p,q.xy)*min(1.,w*w/3.6);gl_PointSize=max(w,1.9); // sub-pixel points fade instead of flickering
 if(k>.5&&k<6.)a*=mix(.22,1.,smoothstep(-1.,.6,p.z));if(k>6.5||k>1.5&&k<3.5)a*=smoothstep(.05,.35,p.z);
