@@ -18,7 +18,7 @@
   5. מעדכן את data/briefings.json, את דף הבית ואת הלינקים הקבועים (latest).
 אחרי הריצה: git add -A && git commit && git push.
 """
-import argparse, base64, datetime as dt, html, json, os, re, shutil, sys
+import argparse, base64, datetime as dt, hashlib, html, json, os, re, shutil, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -663,70 +663,149 @@ def head_common(title, desc, url, og, depth):
 <link rel="stylesheet" href="{up}assets/fonts/fonts.css">"""
 
 
-def card(it, big=False):
-    when = f"{day_name(it['date'])} · {heb_date(it['date'])}" + (f" · <span class=\"n\">{e(it['time'])}</span>" if it.get("time") else "")
+# The home page (his request, 28.12.2026) is the same design as his private map page: hero with the globe, one blue
+# button, a list card with icons, and the archive in the same cards. Hero CSS: assets/globe.css, the rest: assets/site.css
+HOME = {  # icon, name and one short line per type
+    "morning":       ("בריפינג בוקר", "התמונה הגדולה והלילה", '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+    "pre-open":      ("הכנה למסחר", "מעשי, לפני הפתיחה", '<path d="M7 3v4M7 15v4M17 5v3M17 17v4"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="8" width="5" height="9" rx="1"/>'),
+    "update":        ("עדכון שוטף", "רענון חדשות ומחירים", '<path d="M20 11a8 8 0 0 0-14.3-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.300 4L21 14.500M21 20v-5.500h-5.500"/>'),
+    "weekly-review": ("סיכום שבועי", "מה קרה ולמה", '<path d="M3 21h18M6 17v-5M11 17V6M16 17v-8M21 17V3"/>'),
+    "weekly-prep":   ("הכנה לשבוע", "מה מחכה בשבוע הקרוב", '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2.500V7M16 2.500V7M8 14.500h3"/>'),
+    "special":       ("דוח מיוחד", "נושא אחד, לעומק", '<circle cx="11" cy="11" r="7"/><path d="m20.500 20.500-4.500-4.500"/>'),
+    "setup":         ("סטאפ", "מניה אחת, תרחישים ורמות", '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
+}
+HOME_UI = {"all": '<rect x="3" y="4" width="18" height="5" rx="1.500"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
+           "go": '<path d="m15 5-7 7 7 7"/>', "down": '<path d="m5 9 7 7 7-7"/>'}
+MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"]
+HOME_WEEKS = 5  # the archive folds by week (Sunday to Saturday) for the newest weeks, and by month before that
+HOME_OPEN = 4   # groups start open, newest first, until at least this many briefings show; the rest are one tap away
+# signed numbers ("-4.7%") and ranges ("14–18.12") keep their order inside Hebrew text
+_HOME_LTR = re.compile(r"((?<![\w\u0590-\u05ff.,])(?:[+\-−]\$?\d+(?:[.,]\d+)*%?|\d+(?:\.\d+)*(?:[–-]\d+(?:\.\d+)*)+%?))")
+
+
+def icon(name, cls=""):
+    return f'<svg class="i{" " + cls if cls else ""}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-{name}"/></svg>'
+
+
+def home_text(t):
+    t = re.sub(r"([A-Za-z0-9%\u200e])([,:;])(?= )", "\\1\\2\u200f", str(t or ""))  # punctuation stays on the Hebrew side at a line end
+    t = re.sub(r"([א-ת][-־])(?=[\w$])", "\\1\u2060", t)  # a Hebrew prefix is never cut from its word
+    return "".join(f"<bdi>{e(x)}</bdi>" if k % 2 else e(x) for k, x in enumerate(_HOME_LTR.split(t)))
+
+
+def home_asset(name):
+    """assets/<name>?v=<hash>: returning visitors get the new file as soon as it changes."""
+    f = ROOT / "assets" / name
+    return f"assets/{name}" + (f"?v={hashlib.sha256(f.read_bytes()).hexdigest()[:8]}" if f.exists() else "")
+
+
+def home_link(href, ic, name, line, go="go"):
+    return (f'<a href="{href}"><i class="ic">{icon(ic)}</i><span><b>{name}</b><small>{line}</small></span>{icon(go, "go")}</a>')
+
+
+def card(it):
+    """One archive row: the whole row opens the briefing, the PDF is a target of its own."""
+    name = HOME[it["type"]][0] if it["type"] in HOME else e(it["type_label"])
+    # the day header already says the date, so the row says only what is new
+    title = re.sub(r"\s+\d{1,2}\.\d{1,2}\.\d{4}(\s+\d{1,2}:\d\d)?", "", it["title"], count=1).strip() or it["title"]
+    small = " · ".join(([] if title.startswith(name) else [name]) + ([f'<bdi>{e(it["time"])}</bdi>'] if it.get("time") else []))
     pdf = f'<a class="pdf" href="b/{it["id"]}/briefing.pdf" download aria-label="הורדת PDF – {e(it["title"])}">PDF</a>' if it.get("pdf") else ""
-    cls = "card big" if big else "card"
-    return f"""<article class="{cls}" data-type="{e(it['type'])}">
-<a class="hit" href="b/{it['id']}/"><span class="chip t-{e(it['type'])}">{e(it['type_label'])}</span>
-<h3>{e(it['title'])}</h3>
-<p class="when">{when}</p>
-{f'<p class="sum">{e(it["summary"])}</p>' if it.get("summary") else ""}
-{'<span class="go">לקריאת הסיכום ←</span>' if big else ""}</a>{pdf}
-</article>"""
+    summ = f'<p>{home_text(it["summary"])}</p>' if it.get("summary") else ""
+    return (f'<article class="row" data-type="{e(it["type"])}"><i class="ic">{icon(it["type"] if it["type"] in HOME else "all")}</i>'
+            f'<div class="t"><a class="hit" href="b/{it["id"]}/" aria-label="{e(it["title"])}">{home_text(title)}</a>{f"<small>{small}</small>" if small else ""}</div>{summ}{pdf}</article>')
 
 
 def build_index(items):
     items = sorted(items, key=sort_key, reverse=True)
     latest = items[0] if items else None
-    present = [t for t in TYPES if any(i["type"] == t for i in items)]
-    chips = '<button class="f on" data-f="all" aria-pressed="true">הכול</button>' + "".join(
-        f'<button class="f" data-f="{t}" aria-pressed="false">{TYPES[t]["label"]}</button>' for t in present)
-    groups, cur = [], None
-    for it in items[1:]:
-        if it["date"] != cur:
-            cur = it["date"]; groups.append((cur, []))
-        groups[-1][1].append(it)
-    arch = "".join(
-        f'<section class="day"><h2 class="dh"><span>{day_name(d)}</span> <span class="n">{heb_date(d)}</span></h2><div class="list">'
-        + "".join(card(i) for i in lst) + "</div></section>" for d, lst in groups)
-    quick = "".join(
-        f'<a class="q" href="latest/{t}/">{TYPES[t]["last"]}</a>' for t in present)
+    count = lambda t: sum(i["type"] == t for i in items)
+    present = [t for t in TYPES if count(t)]
+    chips = f'<button type="button" class="f" data-f="all" aria-pressed="true">הכול <span>{len(items)}</span></button>' + "".join(
+        f'<button type="button" class="f" data-f="{t}" aria-pressed="false">{HOME[t][0]} <span>{count(t)}</span></button>' for t in present)
+    groups = []  # [[label, [[date, [items]]]]], newest first
+    week = lambda d: d - dt.timedelta(days=(d.weekday() + 1) % 7)
+    oldest_week = week(dt.date.fromisoformat(items[0]["date"])) - dt.timedelta(weeks=HOME_WEEKS - 1) if items else None
+    for it in items:
+        d = dt.date.fromisoformat(it["date"])
+        w = week(d); z = w + dt.timedelta(days=6)
+        name = (f"שבוע <bdi>{w.day}{f'.{w.month}' if w.month != z.month else ''}–{z.day}.{z.month}</bdi>" if w >= oldest_week
+                else f"{MONTHS[d.month - 1]} {d.year}")
+        if not groups or groups[-1][0] != name:
+            groups.append([name, []])
+        days = groups[-1][1]
+        if not days or days[-1][0] != it["date"]:
+            days.append([it["date"], []])
+        days[-1][1].append(it)
+    arch, shown = "", 0
+    for name, days in groups:
+        n = sum(len(l) for _, l in days)
+        body = "".join(f'<section class="day"><h3>{day_name(d)} · <bdi>{heb_date(d)}</bdi></h3>{"".join(card(i) for i in l)}</section>'
+                       for d, l in days)
+        arch += (f'<details class="grp"{" open" if shown < HOME_OPEN else ""}><summary><span>{name}</span>'
+                 f'<span class="cnt">{n}</span>{icon("down", "go")}</summary>\n{body}</details>\n')
+        shown += n
+    if latest:
+        when = f'הסיכום האחרון · {day_name(latest["date"])}' + (f' · <bdi>{e(latest["time"])}</bdi>' if latest.get("time") else "")
+        main = f"""<a class="big" href="b/{latest['id']}/"><span>{home_text(latest['title'])}<small>{when}</small></span>{icon("go")}</a>
+
+<h2>האחרון מכל סוג</h2>
+<nav class="list" aria-label="האחרון מכל סוג">
+{home_link("#archive", "all", "כל הסיכומים", "לפי תאריך, כולל <bdi>PDF</bdi>", "down")}
+{chr(10).join(home_link(f"latest/{t}/", t, HOME[t][0], HOME[t][1]) for t in present)}
+</nav>
+
+<section class="arch" id="archive" tabindex="-1"><h2>ארכיון</h2>
+<div class="filters" role="group" aria-label="סינון לפי סוג"><div class="fs">{chips}</div></div>
+{arch}</section>"""
+    else:
+        main = '<p class="empty">הסיכום הראשון יעלה בקרוב.</p>'
+    symbols = "".join(f'<symbol id="i-{k}" viewBox="0 0 24 24">{v}</symbol>'
+                      for k, v in {**{t: HOME[t][2] for t in HOME if t in present}, **HOME_UI}.items())
     og = f"{BASE}/b/{latest['id']}/og.jpg" if latest else f"{BASE}/assets/og-default.jpg"
     desc = "סיכומי שוק, הכנות למסחר וסקירות של אלעד יעקב – וול סטריט, חוזים, טק ו-AI, אנרגיה, ריבית וסנטימנט."
     page = f"""<!doctype html>
 <html lang="he" dir="rtl" data-theme="dark"><head>
 {head_common("MONEY MIND – סיכומי שוק", desc, BASE + "/", og, 0)}
-<link rel="stylesheet" href="assets/site.css">
-{theme_tags("")}
+<link rel="stylesheet" href="{home_asset("site.css")}">
+<link rel="stylesheet" href="{home_asset("globe.css")}">
+<link rel="stylesheet" href="{home_asset("theme.css")}">
+<script src="{home_asset("theme.js")}"></script>
+<noscript><style>.hero,.hero .in{{height:auto!important}}.hero .in{{padding-bottom:72px!important}}#globe,.filters{{display:none!important}}</style></noscript>
 </head><body>
-<div class="ghero"><canvas id="globe" role="img" aria-label="גלובוס מסתובב עם מרכזי המסחר בעולם, מוקף בטבעת של נרות יפניים"></canvas>{"".join(f'<span class="lab" aria-hidden="true">{c}</span>' for c in ("ניו יורק", "לונדון", "תל אביב", "הונג קונג", "טוקיו"))}
-<header class="top"><div class="in">
-<a class="brand" href="./"><img src="assets/logo.png" alt=""><span class="wmb"><span class="wm">MONEY MIND</span><span class="by">ELAD YAKOV</span></span></a>
-</div></header>
-<div class="in"><section class="hero txt">
-<p class="kick">סיכומי שוק · וול סטריט · בעברית</p>
-<h1>כל מה שצריך לדעת לפני ואחרי המסחר</h1>
-<p class="lead">בריפינג בוקר, הכנה לפתיחה, עדכונים שוטפים וסקירות שבועיות. נפתח בכל טלפון ובכל דפדפן.</p>
-</section></div>
-<div id="grab" tabindex="0" role="application" aria-label="גלובוס: גוררים לצדדים, או משתמשים בחיצים"></div></div>
-<main class="in">
-{f'<section class="latest"><h2 class="sh">הסיכום האחרון</h2>{card(latest, True)}</section>' if latest else '<p class="empty">הסיכום הראשון יעלה בקרוב.</p>'}
-{f'<nav class="quick" aria-label="קיצורים">{quick}</nav>' if quick else ""}
-{f'<section class="arch"><div class="ah"><h2 class="sh">ארכיון</h2><div class="filters" role="group" aria-label="סינון לפי סוג">{chips}</div></div>{arch}</section>' if arch else ""}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">{symbols}</svg>
+<header class="hero"><canvas id="globe" role="img" aria-label="גלובוס מסתובב עם מרכזי המסחר בעולם, מוקף בטבעת של נרות יפניים"></canvas>{"".join(f'<span class="lab" aria-hidden="true">{c}</span>' for c in ("ניו יורק", "לונדון", "תל אביב", "הונג קונג", "טוקיו"))}<div class="in">
+<div class="brand"><img alt="" src="assets/logo.png"><div dir="ltr"><b>MONEY MIND</b><span>ELAD YAKOV</span></div></div>
+<div class="txt"><h1>מפת השוק</h1><p>כל הבריפינגים, ההכנות והסיכומים במקום אחד.</p></div>
+</div><div id="grab" tabindex="0" role="application" aria-label="גלובוס: גוררים לכל כיוון, או משתמשים בחיצים"></div></header>
+<main>
+{main}
+<footer><p><b>הבהרה:</b> {DISCLAIMER}</p>
+<p><bdi>MONEY MIND · © {dt.date.today().year} ELAD YAKOV</bdi></p></footer>
 </main>
-<footer class="foot"><div class="in">
-<p><b>הבהרה:</b> {DISCLAIMER}</p>
-<p class="own">MONEY MIND · © {dt.date.today().year} ELAD YAKOV</p>
-</div></footer>
 <script>
-(function(){{var bs=document.querySelectorAll('.f');bs.forEach(function(b){{b.addEventListener('click',function(){{
-var f=b.dataset.f;bs.forEach(function(x){{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)}});
-document.querySelectorAll('.arch .card').forEach(function(c){{c.hidden=!(f==='all'||c.dataset.type===f)}});
-document.querySelectorAll('.arch .day').forEach(function(d){{d.hidden=!d.querySelector('.card:not([hidden])')}});
-}})}})}})();
+document.addEventListener('DOMContentLoaded',function(){{var t=document.querySelector('.mm-theme');if(t)document.body.prepend(t)}});
+(function(){{
+var arch=document.getElementById('archive');if(!arch)return;
+var bar=arch.querySelector('.filters'),bs=[].slice.call(bar.querySelectorAll('.f')),ms=[].slice.call(arch.querySelectorAll('.grp'));
+function apply(b){{var f=b.dataset.f,shown=0;
+bs.forEach(function(x){{x.setAttribute('aria-pressed',x===b)}});
+ms.forEach(function(m){{var n=0;
+m.querySelectorAll('.day').forEach(function(d){{var k=0;d.querySelectorAll('.row').forEach(function(r){{r.hidden=!(f==='all'||r.dataset.type===f);if(!r.hidden)k++}});d.hidden=!k;n+=k}});
+m.hidden=!n;m.querySelector('.cnt').textContent=n;if(n){{m.open=shown<(f==='all'?{HOME_OPEN}:12);shown+=n}}}});
+var s=b.parentElement,r=b.getBoundingClientRect(),q=s.getBoundingClientRect();
+if(r.left<q.left+16)s.scrollLeft-=q.left+16-r.left;else if(r.right>q.right-16)s.scrollLeft+=r.right-q.right+16;
+}}
+bar.addEventListener('click',function(ev){{var b=ev.target.closest('.f');if(!b)return;var stuck=arch.getBoundingClientRect().top<-40;apply(b);if(stuck)arch.scrollIntoView({{behavior:'instant'}})}});
+// back from a briefing: same filter, same open weeks, same place
+var K='mm-home';
+addEventListener('pagehide',function(){{try{{sessionStorage.setItem(K,JSON.stringify({{f:bar.querySelector('[aria-pressed=true]').dataset.f,o:ms.map(function(m){{return m.open}}),y:scrollY}}))}}catch(e){{}}}});
+try{{var nav=performance.getEntriesByType('navigation')[0],st=JSON.parse(sessionStorage.getItem(K));
+if(nav&&nav.type==='back_forward'&&st&&st.o.length===ms.length){{var b=bar.querySelector('[data-f="'+st.f+'"]');if(b&&st.f!=='all')apply(b);
+ms.forEach(function(m,i){{m.open=st.o[i]}});history.scrollRestoration='manual';scrollTo({{top:st.y,behavior:'instant'}});
+addEventListener('load',function(){{scrollTo({{top:st.y,behavior:'instant'}});history.scrollRestoration='auto'}})}}}}catch(e){{}}
+}})();
 </script>
-<script src="assets/globe.js" defer></script>
+<script src="{home_asset("globe.js")}" defer></script>
 </body></html>"""
     (ROOT / "index.html").write_text(page, encoding="utf-8")
 
