@@ -51,3 +51,7 @@
 @media (prefers-reduced-motion:reduce){#mm-toast{transition:none}}
 @media (max-width:420px){.mm-link{display:none}}
 @media print{#mm-toast{display:none}}
+/* 29.12.2026: the owner's name is small in the bar, and the page closes with one short line */
+.mm-wm i,.mm-brand .mm-wm i{font-size:9px;font-weight:500;letter-spacing:.1em;color:#9aa1ad}
+.mm-foot{padding:14px 0 calc(14px + env(safe-area-inset-bottom,0px))}
+.mm-foot .mm-own{color:#9aa1ad;font-weight:400;font-size:13px;text-align:center}

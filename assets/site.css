@@ -69,7 +69,7 @@ h2{font:600 23px/1.25 Rubik,sans-serif;margin:46px 0 16px;padding-inline-start:1
 .pdf:active{background:var(--press);color:var(--acc)}
 .empty{margin:0;color:var(--mut)}
 
-footer{margin-top:40px;color:var(--mut);font-size:15px}
+footer{margin-top:40px;color:var(--mut);font-size:13px;text-align:center}
 footer p{margin:0 0 10px}
 
 @media(hover:hover){.list a:hover b,.list a:hover .go,.row:has(.hit:hover) .hit,.grp summary:hover .go{color:var(--acc)}.big:hover{filter:brightness(1.1)}.f:hover:not([aria-pressed=true]){border-color:var(--acc)}.pdf:hover{color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}}

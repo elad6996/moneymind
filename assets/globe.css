@@ -19,7 +19,7 @@
 .hero .brand{display:flex;align-items:center;gap:12px}
 .hero .brand img{display:inline;height:50px;width:auto;flex:none}
 .hero .brand b{display:block;font:700 20px/1.1 Rubik,sans-serif;letter-spacing:.05em;color:#e6b84c;white-space:nowrap}
-.hero .brand span{display:block;font:500 16px/1.2 Heebo,sans-serif;letter-spacing:4.72px;margin:4px -4.72px 0 0;color:#c9cdd6;white-space:nowrap}
+.hero .brand span{display:block;font:500 11px/1.2 Heebo,sans-serif;letter-spacing:.1em;margin:3px 0 0;color:#9aa1ad;white-space:nowrap}
 .hero h1{font:700 42px/1.05 Rubik,sans-serif;margin:22px 0 8px;letter-spacing:-.015em;color:#eef0f4}
 .hero p{margin:0;font-size:18px;line-height:1.45;color:#c9cdd6;max-width:17em;text-wrap:balance}
 .hero+main{position:relative;margin-top:-40px;padding-top:0}

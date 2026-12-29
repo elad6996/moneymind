@@ -34,8 +34,8 @@ TYPES = {
     "special":       {"label": "סקירה מיוחדת", "last": "הסקירה המיוחדת האחרונה"},
     "setup":         {"label": "סטאפ",         "last": "הסטאפ האחרון"},
 }
-DISCLAIMER = ("שום דבר בסיכום זה אינו המלצה לפעולה ואינו ייעוץ השקעות. המידע הוא סקירת שוק כללית בלבד, "
-              "ואינו תחליף לייעוץ המותאם לנתונים ולצרכים של כל אדם. כל החלטה היא באחריות הקורא בלבד.")
+# One short closing line on every page (his request, 29.12.2026)
+OWNER_LINE = (f"לא המלצה · © {dt.date.today().year} כל הזכויות שמורות ל־<bdi>ELAD YAKOV</bdi>")
 DAYS = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]  # weekday() 0=Monday
 
 e = lambda s: html.escape(str(s or ""), quote=True)
@@ -370,6 +370,9 @@ PDF = False
 PDF_BTN = re.compile(r'<a\b(?=[^>]*\bmm-btn\b)(?=[^>]*\bhref="briefing\.pdf")[^>]*>.*?</a>', re.S)
 
 
+OLD_FOOT = re.compile(r'(?:<p class="mm-disc">.*?</p>\s*)?<p class="mm-own">.*?</p>', re.S)
+
+
 def refresh_bars():
     """Give every published page the current site bar (share button, script) without touching its content."""
     from bs4 import BeautifulSoup
@@ -378,6 +381,7 @@ def refresh_bars():
         before = raw = f.read_text(encoding="utf-8")
         if not PDF:
             raw = PDF_BTN.sub("", raw)
+        raw = OLD_FOOT.sub(f'<p class="mm-own">{OWNER_LINE}</p>', raw)
         soup = BeautifulSoup(raw, "html.parser")
         nav = soup.select_one(".mm-bar .mm-nav")
         if nav is None:
@@ -498,8 +502,7 @@ def clean_page(raw, item, has_pdf):
 <nav class="mm-nav"><a class="mm-link" href="../../">כל הסיכומים</a>{SHARE_BTN}{pdf_btn}</nav>
 </div></div>"""
     foot = f"""<div class="mm-foot" dir="rtl" lang="he"><div class="mm-in">
-<p class="mm-disc"><b>הבהרה:</b> {DISCLAIMER}</p>
-<p class="mm-own"><a href="../../">MONEY MIND</a> · © {dt.date.today().year} ELAD YAKOV</p>
+<p class="mm-own">{OWNER_LINE}</p>
 </div></div>"""
     body.insert(0, BeautifulSoup(bar, "html.parser"))
     body.append(BeautifulSoup(foot, "html.parser"))
@@ -789,8 +792,7 @@ def build_index(items):
 </div><div id="grab" tabindex="0" role="application" aria-label="גלובוס: גוררים לכל כיוון או משתמשים בחיצים, ולוחצים על עיר לפרטי הבורסה"></div></header>
 <main>
 {main}
-<footer><p><b>הבהרה:</b> {DISCLAIMER}</p>
-<p><bdi>MONEY MIND · © {dt.date.today().year} ELAD YAKOV</bdi></p></footer>
+<footer><p>{OWNER_LINE}</p></footer>
 </main>
 <script>
 document.addEventListener('DOMContentLoaded',function(){{var t=document.querySelector('.mm-theme');if(t)document.body.prepend(t)}});
