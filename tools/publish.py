@@ -968,8 +968,12 @@ def main():
     items = [i for i in load() if i["id"] != bid] + [item]
     save(items)
     rebuild()
+    movers = {}
+    if bid[11:].startswith(("morning", "pre-open", "update")):  # daily briefings: fixed news movers design (tools/movers.py)
+        movers = {"movers": "ok" if 'data-movers="1"' in (out / "index.html").read_text(encoding="utf-8")
+                  else "NOT THE FIXED DESIGN: build the section with tools/movers.py"}
     print(json.dumps({"id": bid, "url": f"{BASE}/b/{bid}/", "latest": f"{BASE}/latest/",
-                      **({"pdf": f"{BASE}/b/{bid}/briefing.pdf"} if PDF else {}), "layout": layout}, ensure_ascii=False))
+                      **({"pdf": f"{BASE}/b/{bid}/briefing.pdf"} if PDF else {}), "layout": layout, **movers}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
