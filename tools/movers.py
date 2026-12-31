@@ -90,13 +90,18 @@ _LAT = re.compile(r"[A-Za-z][A-Za-z0-9&.'’\-]*(?: [A-Za-z0-9][A-Za-z0-9&.'’\
 def iso(text):
     """Escape, isolate Latin runs and numbers so Hebrew punctuation stays in place, and honour **bold**."""
     def seg(t):
+        t = re.sub("[\u200e\u200f]", "", t)
         out, i = [], 0
-        pat = re.compile(r"[$€£+\-−]?[$€£]?\d[\d,.:–/]*(?:%|[KMB]\b|bp\b)?(?: ?(?:GW|MW|ET)\b)?|" + _LAT.pattern)
+        pat = re.compile(r"\b[A-Z]{1,5} [+\-−]\d[\d.]*%|[$€£+\-−]?[$€£]?\d[\d,.:–/]*(?:%|[KMB]\b|bp\b)?(?: ?(?:GW|MW|ET)\b)?|" + _LAT.pattern)
         for m in pat.finditer(t):
             tok, tail = m.group(0), ""
             while tok and tok[-1] in ".,:":
                 tok, tail = tok[:-1], tok[-1] + tail
             out.append(html.escape(t[i:m.start()]))
+            if re.match(r"[A-Z]{1,5} [+\-−]", tok):  # a ticker and its move never split or flip
+                out.append(f'<span class="n" style="white-space:nowrap">{html.escape(tok)}</span>{html.escape(tail)}')
+                i = m.end()
+                continue
             cls = "n" if re.match(r"[$€£+\-−\d]", tok) else ""
             out.append((f'<span class="n">{html.escape(tok)}</span>' if cls else f"<bdi>{html.escape(tok)}</bdi>") + html.escape(tail))
             i = m.end()

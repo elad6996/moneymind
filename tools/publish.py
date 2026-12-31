@@ -603,7 +603,7 @@ _PHONE_JS = r"""
   for (const el of document.querySelectorAll('p,li,td,dd,h3,h4,span,div')) {
     const t = (el.innerText || '').trim(); if (t.length < 25) continue;
     const r = el.getBoundingClientRect(); if (!r.width || r.width >= 160) continue;
-    if (el.closest('svg,table,.mm-bar,.mm-foot')) continue;
+    if (el.closest('svg,table,.mm-bar,.mm-foot,.nw-t')) continue;  // .nw-t: ticker and move side by side, by design
     // the multi-column container that squeezes it
     let c = el.parentElement;
     while (c && c !== document.body) { const cs = getComputedStyle(c);
@@ -648,6 +648,37 @@ def phone_check(page_path, width=390):
     finally:
         b.close(); p.stop()
     return warns
+
+
+_BAR_JS = """() => {
+  const bar = document.querySelector('.mm-bar'); if (!bar) return ['no top bar'];
+  const box = e => { const z = e.getBoundingClientRect(); let l = z.left, r = z.right;
+    if (e.childNodes.length) { const g = document.createRange(); g.selectNodeContents(e); const q = g.getBoundingClientRect();
+      l = Math.min(l, q.left); r = Math.max(r, q.right); }
+    return {n: (e.textContent.trim() || e.className || e.tagName).slice(0, 24), l, r}; };
+  const it = [...bar.querySelectorAll('.mm-brand img, .mm-wm, .mm-nav > *')].filter(e => e.getClientRects().length)
+    .map(box).sort((a, b) => b.r - a.r), out = [];
+  for (let i = 1; i < it.length; i++) { const g = it[i - 1].l - it[i].r;
+    if (g < 3) out.push(`${it[i - 1].n} | ${it[i].n} (${g.toFixed(1)}px)`); }
+  if (it.length && it[it.length - 1].l < 0) out.push('off screen');
+  const s = bar.querySelector('.mm-share svg');
+  if (s && s.getClientRects().length && s.getBoundingClientRect().width < 14) out.push('share icon squeezed');
+  return out; }"""
+
+
+def bar_check(page_path):
+    """The top bar at every width from 320 to 1280px: nothing touches, nothing is squeezed. Returns the failures."""
+    p, b = _browser()
+    bad = []
+    try:
+        pg = b.new_page(viewport={"width": 360, "height": 500})
+        pg.goto(page_path.resolve().as_uri(), wait_until="load"); pg.wait_for_timeout(300)
+        for w in [*range(320, 700, 5), *range(700, 1281, 40)]:
+            pg.set_viewport_size({"width": w, "height": 500})
+            bad += [f"{w}px: {x}" for x in pg.evaluate(_BAR_JS)]
+    finally:
+        b.close(); p.stop()
+    return bad
 
 
 def make_og(item, out_path):
@@ -986,6 +1017,12 @@ def main():
     except Exception as ex:
         layout = f"NOT CHECKED – {ex}"
         print("layout check failed:", ex, file=sys.stderr)
+    try:
+        for x in (bars := bar_check(out / "index.html")): print("TOP BAR:", x, file=sys.stderr)
+        if bars:
+            layout = f"NOT CLEAN – top bar at {len(bars)} widths, fix assets/bar.css and publish again"
+    except Exception as ex:
+        layout = f"NOT CHECKED – {ex}"
     if PDF:
         # the PDF is always made from the public page, so it carries the same single logo, name and closing disclaimer
         try:

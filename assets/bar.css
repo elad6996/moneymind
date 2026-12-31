@@ -59,3 +59,7 @@
 .mm-wm i.mm-tag,.mm-brand .mm-wm i.mm-tag{font:500 13px/1.15 Heebo,system-ui,sans-serif;letter-spacing:0;direction:rtl;text-align:right;color:#b4bac5;white-space:nowrap}
 .mm-wm:has(.mm-tag){align-items:flex-end;gap:4px}
 @media (max-width:420px){.mm-wm i.mm-tag,.mm-brand .mm-wm i.mm-tag{font-size:11.5px}}
+/* 31.12.2026: large phones (421–475px) squeezed the share button under "כל הסיכומים". Nothing in the nav shrinks,
+   and the text link shows only where there is room for it (the logo links home everywhere) */
+.mm-nav>*{flex:none}
+@media (max-width:559px){.mm-link{display:none}}
