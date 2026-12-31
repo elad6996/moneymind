@@ -156,6 +156,39 @@ def _is_num(el):
     return getattr(el, "name", None) == "span" and "n" in (el.get("class") or [])
 
 
+_SIGN = re.compile(r"(?<![\w.])([+\-\u2212])\s?\$?\d")
+
+
+def fix_colors(soup):
+    """The color always follows the sign: a rise is green, a drop is red (oil, yields and VIX too)."""
+    def sign(el):
+        txt = re.sub("[\u200e\u200f\u2066-\u2069]", "", el.get_text())
+        got = {"+" if m == "+" else "-" for m in _SIGN.findall(txt)}
+        return got.pop() if len(got) == 1 else None
+
+    def put(el, sg, up, dn):
+        old = el.get("class") or []
+        want = up if sg == "+" else dn
+        new = [c for c in old if c and c not in (up, dn)] + [want]
+        if sorted(new) == sorted(c for c in old if c):
+            return 0
+        el["class"] = new
+        return 1
+
+    n = 0
+    for box, num in (("ul.hl > li", ".chip"), (".tl", "strong")):
+        for el in soup.select(box):
+            v = el.select_one(num)
+            sg = sign(v) if v else None
+            if sg:
+                n += put(el, sg, "g", "r")
+    for el in soup.select(".n.up, .n.dn"):
+        sg = sign(el)
+        if sg:
+            n += put(el, sg, "up", "dn")
+    return n
+
+
 def fix_bidi(soup):
     from bs4 import NavigableString, Tag
     body = soup.body or soup
@@ -486,6 +519,7 @@ def clean_page(raw, item, has_pdf):
 """
     head.insert(0, BeautifulSoup(head_html, "html.parser"))
     fix_headline(soup)  # after the head exists: its CSS goes into the head
+    fix_colors(soup)    # green for a rise, red for a drop, on cards, tiles and numbers
     fix_bidi(soup)      # bracketed sources and ticker+move as unbroken left-to-right units
     if not head.find("meta", attrs={"name": "viewport"}):
         head.insert(0, BeautifulSoup('<meta name="viewport" content="width=device-width, initial-scale=1">', "html.parser"))
@@ -887,7 +921,7 @@ def main():
     ap.add_argument("--source-version", help="גרסת הארטיפקט המקורי")
     ap.add_argument("--rebuild", action="store_true")
     ap.add_argument("--refresh-bars", action="store_true", help="מעדכן את הפס העליון (כפתור שיתוף, מצב כהה) בכל העמודים שפורסמו")
-    ap.add_argument("--fix-bidi", metavar="FILE", help="מתקן במקום סוגריים/טיקרים בעמוד (גם לעמוד הארטיפקט)")
+    ap.add_argument("--fix-bidi", metavar="FILE", help="מתקן במקום סוגריים, טיקרים וצבעי עלייה/ירידה בעמוד (גם לעמוד הארטיפקט)")
     ap.add_argument("--link-weekly", metavar="ID", help="מחבר סיכום שבועי והכנה לשבוע שכבר פורסמו (חלק 1 וחלק 2)")
     a = ap.parse_args()
 
@@ -903,11 +937,12 @@ def main():
         soup = BeautifulSoup(raw, "html.parser")
         for el in soup.find_all("style", id="mm-bidi"):
             el.decompose()
+        col = fix_colors(soup)
         cnt = fix_bidi(soup)
         out_ = str(soup)
         if raw.lstrip().lower().startswith("<!doctype") and not out_.lstrip().lower().startswith("<!doctype"):
             out_ = "<!DOCTYPE html>\n" + out_
-        f.write_text(out_, encoding="utf-8"); print(f"bidi: {cnt} units"); return
+        f.write_text(out_, encoding="utf-8"); print(f"bidi: {cnt} units, colors fixed: {col}"); return
     if a.refresh_bars:
         print(f"bars refreshed: {refresh_bars()} pages"); return
     if a.rebuild:
