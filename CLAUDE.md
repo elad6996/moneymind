@@ -171,7 +171,7 @@
 1. שמרו את ה-HTML הסופי של הסיכום (אותו קובץ שפורסם כארטיפקט) לקובץ בתיקיית עבודה.
 2. הריצו:
    ```
-   python3 tools/publish.py --type <morning|pre-open|update|weekly-review|weekly-prep|special|setup> \
+   python3 tools/publish.py --type <morning|pre-open|update|weekly-review|weekly-prep|yearly|special|setup> \
      --date YYYY-MM-DD [--time HH:MM] --title "כותרת" --summary "שורת תקציר אחת, עד ~140 תווים" \
      --html /path/index.html
    ```
@@ -192,6 +192,9 @@
 - מייצר og.jpg ממותג, מעדכן את data/briefings.json, את דף הבית (index.html) ואת הלינקים הקבועים:
   - `/latest/` – הסיכום האחרון מכל סוג
   - `/latest/morning/`, `/latest/pre-open/`, `/latest/update/`, `/latest/weekly-review/`, `/latest/weekly-prep/`, `/latest/special/`
+
+## 📖 סיכום שנתי (סוג yearly, פורסם לראשונה ב־31.12.2026)
+דף ייחוס: `b/2026-12-31-yearly`. השנה מסופרת כסיפור: שש מערכות על ציר אחד, ולכל פרק ויזואל משלו. שתי שכבות, כמו בשבועי. המבט קדימה הוא דף נפרד, ולא מתחילים אותו לפני שאלות הכוונה עם אלעד.
 
 ## מי מפרסם
 - כל משימה מתוזמנת (בריפינג בוקר, הכנה למסחר, רענון, סיכום שבועי, הכנה לשבוע, סקירות דוחות) מפרסמת את עצמה בסוף הריצה,
