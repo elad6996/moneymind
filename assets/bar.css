@@ -55,3 +55,7 @@
 .mm-wm i,.mm-brand .mm-wm i{font-size:9px;font-weight:500;letter-spacing:.1em;color:#9aa1ad}
 .mm-foot{padding:14px 0 calc(14px + env(safe-area-inset-bottom,0px))}
 .mm-foot .mm-own{color:#9aa1ad;font-weight:400;font-size:13px;text-align:center}
+/* 31.12.2026: a small Hebrew tagline under MONEY MIND instead of the name */
+.mm-wm i.mm-tag,.mm-brand .mm-wm i.mm-tag{font:500 13px/1.15 Heebo,system-ui,sans-serif;letter-spacing:0;direction:rtl;text-align:right;color:#b4bac5;white-space:nowrap}
+.mm-wm:has(.mm-tag){align-items:flex-end;gap:4px}
+@media (max-width:420px){.mm-wm i.mm-tag,.mm-brand .mm-wm i.mm-tag{font-size:11.5px}}

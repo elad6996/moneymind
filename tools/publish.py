@@ -35,6 +35,7 @@ TYPES = {
     "setup":         {"label": "סטאפ",         "last": "הסטאפ האחרון"},
 }
 # One short closing line on every page (his request, 29.12.2026)
+TAGLINE = "חדשות ועדכוני שוק ההון"  # small, under MONEY MIND (31.12.2026); the name stays only in the closing line
 OWNER_LINE = (f"לא המלצה · © {dt.date.today().year} כל הזכויות שמורות ל־<bdi>ELAD YAKOV</bdi>")
 DAYS = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]  # weekday() 0=Monday
 
@@ -514,7 +515,7 @@ def clean_page(raw, item, has_pdf):
 <link rel="icon" href="../../assets/favicon.png">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
 <link rel="stylesheet" href="../../assets/fonts/fonts.css">
-<link rel="stylesheet" href="../../assets/bar.css">
+<link rel="stylesheet" href="../../{home_asset("bar.css")}">
 <script src="../../assets/share.js" defer></script>
 """
     head.insert(0, BeautifulSoup(head_html, "html.parser"))
@@ -532,7 +533,7 @@ def clean_page(raw, item, has_pdf):
     pdf_btn = (f'<a class="mm-btn" href="briefing.pdf" download>'
                f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>PDF</a>') if has_pdf and PDF else ""
     bar = f"""<div class="mm-bar" dir="rtl" lang="he"><div class="mm-in">
-<a class="mm-brand" href="../../" aria-label="MONEY MIND – כל הסיכומים"><img src="../../assets/logo.png" alt=""><span class="mm-wm"><b>MONEY MIND</b><i>ELAD YAKOV</i></span></a>
+<a class="mm-brand" href="../../" aria-label="MONEY MIND – כל הסיכומים"><img src="../../assets/logo.png" alt=""><span class="mm-wm"><b>MONEY MIND</b><i class="mm-tag" dir="rtl">{TAGLINE}</i></span></a>
 <nav class="mm-nav"><a class="mm-link" href="../../">כל הסיכומים</a>{SHARE_BTN}{pdf_btn}</nav>
 </div></div>"""
     foot = f"""<div class="mm-foot" dir="rtl" lang="he"><div class="mm-in">
@@ -663,13 +664,13 @@ background:radial-gradient(900px 520px at 88% 8%,#1f3a2c 0%,rgba(31,58,44,0) 60%
 .top{{display:flex;align-items:center;gap:22px}}
 .top img{{height:112px}}
 .wm{{font:700 46px Rubik,sans-serif;letter-spacing:.08em;color:#e6b84c;direction:ltr}}
-.nm{{font:600 24px Rubik,sans-serif;letter-spacing:.14em;color:#cfd3dc;direction:ltr;margin-top:6px}}
+.nm{{font:500 28px Heebo,sans-serif;color:#cfd3dc;margin-top:4px}}
 .chip{{margin-top:40px;align-self:flex-start;font:600 30px Rubik,sans-serif;color:#0b0e13;background:#e6b84c;border-radius:999px;padding:8px 26px}}
 h1{{margin-top:22px;font:700 66px/1.12 Rubik,sans-serif;color:#fff}}
 p{{margin-top:18px;font:500 32px/1.35 Heebo,sans-serif;color:#cfd3dc;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 .bar{{position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,#3ccf8e,#e6b84c)}}
 </style></head><body><div class="wrap">
-<div class="top"><img src="{logo}" alt=""><div><div class="wm">MONEY MIND</div><div class="nm">ELAD YAKOV</div></div></div>
+<div class="top"><img src="{logo}" alt=""><div><div class="wm">MONEY MIND</div><div class="nm">{e(TAGLINE)}</div></div></div>
 <div class="chip">{e(item['type_label'])}</div>
 <h1>{e(when)}</h1>
 <p>{e(summ)}</p>
@@ -821,7 +822,7 @@ def build_index(items):
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">{symbols}</svg>
 <header class="hero"><canvas id="globe" role="img" aria-label="גלובוס מסתובב שצובע כל מדינה לפי השינוי היומי בבורסה שלה: ירוק עלייה, אדום ירידה. סביבו טבעת של נרות יפניים"></canvas><div class="in">
-<div class="brand"><img alt="" src="assets/logo.png"><div dir="ltr"><b>MONEY MIND</b><span>ELAD YAKOV</span></div></div>
+<div class="brand"><img alt="" src="assets/logo.png"><div dir="ltr"><b>MONEY MIND</b><span dir="rtl">{TAGLINE}</span></div></div>
 <div class="txt"><h1>מפת השוק</h1><p id="read" aria-live="polite"><span>כל הבריפינגים, ההכנות</span><span>והסיכומים במקום אחד.</span></p></div>
 </div><div id="grab" tabindex="0" role="application" aria-label="גלובוס: גוררים לכל כיוון או משתמשים בחיצים, ולוחצים על עיר לפרטי הבורסה"></div></header>
 <main>
