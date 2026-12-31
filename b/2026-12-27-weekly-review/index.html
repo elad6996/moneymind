@@ -297,7 +297,7 @@ ul.ls{margin:0;padding-right:20px;display:grid;gap:10px}
  .ctx td[data-l]::before{content:attr(data-l) " ";font-weight:600}
  .ctx td:nth-child(4){grid-column:1}.ctx td:nth-child(5){grid-column:2/-1;text-align:left}
  .stack thead{display:none}
- .stack tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;padding-block:10px;border-bottom:1px solid var(--rule)}
+ .stack tr{display:grid;grid-template-columns:minmax(min-content,1fr) auto auto;gap:2px 12px;padding-block:10px;border-bottom:1px solid var(--rule)}
  .stack td{border:0;padding:0}
  .stack td.w{grid-column:1/-1;order:9;font-size:15px;color:var(--mut)}
  .stack td.w.ink{color:var(--ink);font-size:16px}

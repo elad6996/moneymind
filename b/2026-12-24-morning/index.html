@@ -124,10 +124,10 @@ td b{font-family:Rubik,Heebo,sans-serif;font-weight:600}
 .tw{margin-top:26px}
 @media(max-width:600px){
  .stack thead{display:none}
- .stack tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;padding-block:10px;border-bottom:1px solid var(--rule)}
+ .stack tr{display:grid;grid-template-columns:minmax(min-content,1fr) auto auto;gap:2px 12px;padding-block:10px;border-bottom:1px solid var(--rule)}
  .stack td{border:0;padding:0}
  .stack td.w{grid-column:1/-1;order:9;font-size:15px;color:var(--mut)}
- .stack.m2 tr{grid-template-columns:minmax(0,1fr) auto}
+ .stack.m2 tr{grid-template-columns:minmax(min-content,1fr) auto}
  .stack:not(.m2) td:nth-child(3){white-space:normal}
  .stack.bw tr{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
  .stack.bw td:nth-child(2){font-family:Rubik,sans-serif;font-weight:700;font-size:17px}

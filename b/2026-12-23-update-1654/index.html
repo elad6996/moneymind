@@ -167,11 +167,11 @@ td.tk{font:700 17px/1.4 Rubik,sans-serif}
  .sched .h{font-size:24px}
  .cc{padding:10px 8px 14px}
  .stack thead{display:none}
- .stack tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;padding-block:11px;border-bottom:1px solid var(--rule)}
+ .stack tr{display:grid;grid-template-columns:minmax(min-content,1fr) auto auto;gap:4px 14px;padding-block:11px;border-bottom:1px solid var(--rule)}
  .rates .stack tr{border-bottom-color:color-mix(in srgb,var(--acc) 22%,transparent)}
  .stack td{border:0;padding:0}
  .stack td.w{grid-column:1/-1;font-size:15px;color:var(--mut)}
- .stack.rt tr{grid-template-columns:minmax(0,1fr) auto}
+ .stack.rt tr{grid-template-columns:minmax(min-content,1fr) auto}
  .stack.rt td:nth-child(2){text-align:left}
  .stack.rt td:nth-child(3){grid-column:1/-1}
  .stack.st tr{grid-template-columns:auto minmax(0,1fr)}

@@ -63,3 +63,6 @@
    and the text link shows only where there is room for it (the logo links home everywhere) */
 .mm-nav>*{flex:none}
 @media (max-width:559px){.mm-link{display:none}}
+/* 31.12.2026: very narrow screens (fold covers, small phones) – long sources and move lists wrap instead of being cut */
+@media (max-width:345px){.mm-lt.mm-one,.mk .i,main bdi[dir=ltr]{white-space:normal!important}}
+@media (max-width:300px){td .n{white-space:normal!important}table.stack tr{grid-template-columns:minmax(0,1fr)!important}main .n,main .mm-unit{overflow-wrap:anywhere}main .chip{white-space:normal!important}}

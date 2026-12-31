@@ -115,10 +115,10 @@ td b{font-family:Rubik,Heebo,sans-serif;font-weight:600}
 .tw{margin-top:26px}
 @media(max-width:600px){
  .stack thead{display:none}
- .stack tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;padding-block:10px;border-bottom:1px solid var(--rule)}
+ .stack tr{display:grid;grid-template-columns:minmax(min-content,1fr) auto auto;gap:2px 12px;padding-block:10px;border-bottom:1px solid var(--rule)}
  .stack td{border:0;padding:0}
  .stack td.w{grid-column:1/-1;order:9;font-size:15px;color:var(--mut)}
- .stack.m2 tr{grid-template-columns:minmax(0,1fr) auto}
+ .stack.m2 tr{grid-template-columns:minmax(min-content,1fr) auto}
 }
 /* bonds card */
 .bond{background:var(--accbg);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-right:5px solid var(--acc);border-radius:8px;padding:clamp(16px,2.6vw,28px)}

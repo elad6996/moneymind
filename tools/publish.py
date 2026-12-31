@@ -389,6 +389,14 @@ def theme_tags(up):
     return f'<link rel="stylesheet" href="{up}assets/theme.css">\n<script src="{up}assets/theme.js"></script>'
 
 
+_STACK_COL = re.compile(r"(\.stack[^{}]*\btr[^{}]*\{[^{}]*grid-template-columns:\s*)minmax\(0,\s*1fr\)(?=\s+auto)")
+
+
+def fix_stack(html):
+    """Phone tables (.stack): the first column (the ticker) never shrinks under its own text."""
+    return _STACK_COL.sub(r"\1minmax(min-content,1fr)", html)
+
+
 def set_theme(html, up):
     """Adds the dark default and the theme files to a full page. Safe to run again; the content is not touched."""
     def tag(m):
@@ -433,7 +441,7 @@ def refresh_bars():
             if not out.lstrip().lower().startswith("<!doctype"):
                 out = "<!doctype html>\n" + out
             raw = out
-        themed = set_theme(raw, "../../")
+        themed = fix_stack(set_theme(raw, "../../"))
         if themed != before:
             f.write_text(themed, encoding="utf-8"); count += 1
     return count
@@ -545,7 +553,7 @@ def clean_page(raw, item, has_pdf):
     out = str(soup)
     if not out.lstrip().lower().startswith("<!doctype"):
         out = "<!doctype html>\n" + out
-    return set_theme(out, "../../")
+    return fix_stack(set_theme(out, "../../"))
 
 
 # ---------------------------------------------------------------- rendering helpers
@@ -1041,12 +1049,19 @@ def main():
     items = [i for i in load() if i["id"] != bid] + [item]
     save(items)
     rebuild()
+    try:  # every common phone size (tools/phone_scan.py)
+        from phone_scan import scan
+        phones = next(iter(scan([out / "index.html"]).values()), [])
+        for x in phones: print("PHONE:", x, file=sys.stderr)
+        phones = "ok" if not phones else f"NOT CLEAN – {len(phones)} problems, fix the HTML and publish again"
+    except Exception as ex:
+        phones = f"NOT CHECKED – {ex}"
     movers = {}
     if bid[11:].startswith(("morning", "pre-open", "update")):  # daily briefings: fixed news movers design (tools/movers.py)
         movers = {"movers": "ok" if 'data-movers="1"' in (out / "index.html").read_text(encoding="utf-8")
                   else "NOT THE FIXED DESIGN: build the section with tools/movers.py"}
     print(json.dumps({"id": bid, "url": f"{BASE}/b/{bid}/", "latest": f"{BASE}/latest/",
-                      **({"pdf": f"{BASE}/b/{bid}/briefing.pdf"} if PDF else {}), "layout": layout, **movers}, ensure_ascii=False))
+                      **({"pdf": f"{BASE}/b/{bid}/briefing.pdf"} if PDF else {}), "layout": layout, "phones": phones, **movers}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
