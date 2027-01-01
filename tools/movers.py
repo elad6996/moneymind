@@ -10,6 +10,7 @@ spec.json (text fields may hold **bold**; numbers and Latin words are isolated a
 {
  "title": "סייבר, חשמל ל־AI ומימון מעל המחיר",      # says the point
  "asof": "17:13 ישראל (10:13 ET)",
+ "fold": true,                                      # morning briefing: the card shows the move and the news, the rest opens with a button
  "long": {
    "etf": {"t": "CIBR", "p": 3.8, "note": "סקטור הסייבר"},          # optional
    "cards": [{
@@ -77,6 +78,14 @@ CSS = """
 .nw-p .w small{font-size:15px;line-height:1.4;color:var(--mut)}
 .nw-p .w small.z{direction:ltr;text-align:left}
 .nw-e{background:var(--panel);border:1px dashed color-mix(in srgb,var(--c) 45%,var(--ln));border-radius:14px;padding:16px 15px;font-size:16.5px;line-height:1.55;color:var(--ink)}
+.nw-d{margin:14px 0 0;border:1px solid var(--ln);border-radius:10px;background:var(--bg)}
+.nw-d>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 13px;min-height:48px;box-sizing:border-box;font:600 16px/1.35 Rubik,Heebo,sans-serif;color:var(--acc)}
+.nw-d>summary::-webkit-details-marker{display:none}
+.nw-d>summary::after{content:"+";flex:none;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--acc) 20%,transparent);display:grid;place-items:center;font:700 19px/1 Rubik,sans-serif}
+.nw-d[open]>summary::after{content:"−"}
+.nw-d>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.nw-d>div{padding:0 12px 13px;border-top:1px solid var(--ln)}
+.nw-d .nw-f div,.nw-d .nw-p{background:var(--panel)}
 .nw-o{margin:16px 0 0;border:1px solid var(--ln);border-radius:12px;background:var(--panel)}
 .nw-o summary{cursor:pointer;padding:13px 15px;font:600 16px/1.3 Rubik,Heebo,sans-serif;color:var(--ink)}
 .nw-o ul{list-style:none;margin:0;padding:0 15px 8px}
@@ -119,7 +128,7 @@ def price(v):
     return f"${v:,.2f}"
 
 
-def card(c):
+def card(c, fold=False):
     need = [k for k in ("t", "p", "time", "head", "next", "src") if c.get(k) in (None, "")]
     if need:
         sys.exit(f"movers: card {c.get('t', '?')} is missing {', '.join(need)}")
@@ -146,6 +155,10 @@ def card(c):
         o.append(f'<div class="nw-r" role="img" aria-label="מיקום בטווח היום"><div class="tr"><i style="left:{min(97, max(3, x)):.0f}%"></i></div>'
                  f'<div class="lb"><span>{lo:,.2f} <bdi>שפל</bdi></span><span><bdi>שיא</bdi> {hi:,.2f}</span></div></div>')
     o.append(f'<p class="hd">{iso(c["head"])}</p>')
+    if fold:
+        k = len(c.get("peers", []))
+        more = f": עוד {k} מניות" if k > 1 else ": עוד מניה" if k else ""
+        o.append(f'<details class="nw-d"><summary>להרחבה{more}</summary><div>')
     if c.get("facts"):
         o.append('<div class="nw-f">' + "".join(f"<div><b>{html.escape(a)}</b><small>{iso(b)}</small></div>" for a, b in c["facts"][:3]) + "</div>")
     o.append('<ul class="nw-l">')
@@ -158,15 +171,15 @@ def card(c):
         o.append('<div class="nw-p"><h4>זזות על אותה חדשה</h4>' + "".join(
             f'<div class="w"><strong><bdi>{html.escape(p["t"])}</bdi></strong><em>{pct(p["p"])}</em>'
             f'<small>{iso(p.get("note", ""))}</small><small class="z">{price(p["px"]) if p.get("px") else ""}</small></div>' for p in c["peers"]) + "</div>")
-    o.append(f'<p class="sr">מקור: {iso(c["src"])}</p></article>')
+    o.append(f'<p class="sr">מקור: {iso(c["src"])}</p>' + ("</div></details>" if fold else "") + "</article>")
     return "".join(o)
 
 
-def side(d, cls, label):
+def side(d, cls, label, fold=False):
     etf = d.get("etf")
     e = f'<span class="e">{iso(etf.get("note", "סקטור"))} <span class="n">{html.escape(etf["t"])} {pct(etf["p"])}</span></span>' if etf else ""
     cards = d.get("cards", [])[:4]
-    body = "".join(card(c) for c in cards) if cards else f'<div class="nw-e">{iso(d.get("empty", "אין היום תנועה על חדשה רצינית."))}</div>'
+    body = "".join(card(c, fold) for c in cards) if cards else f'<div class="nw-e">{iso(d.get("empty", "אין היום תנועה על חדשה רצינית."))}</div>'
     return f'<div class="nw-s {cls}"><div class="nw-h"><h3>{label}</h3>{e}</div><div class="nw-cs">{body}</div></div>'
 
 
@@ -179,7 +192,7 @@ def section(s):
                + "".join(f"<li><b><bdi>{html.escape(t)}</bdi></b> · {iso(w)}</li>" for t, w in s["out"]) + "</ul></details>")
     return (f'<section class="band sec nw" data-movers="1"><style>{CSS}</style><div class="wrap"><h2>🧭 זזות על חדשות: {iso(s["title"])}</h2>'
             f'<p class="nw-sub">נכון ל־{iso(s["asof"])}</p><div class="nw-g {two}">'
-            f'{side(L, "L", "▲ צד הלונג: חדשה חיובית")}{side(S, "S", "▼ צד השורט: חדשה שלילית")}</div>{out}</div></section>')
+            f'{side(L, "L", "▲ צד הלונג: חדשה חיובית", s.get("fold"))}{side(S, "S", "▼ צד השורט: חדשה שלילית", s.get("fold"))}</div>{out}</div></section>')
 
 
 def replace_in(page, new):
