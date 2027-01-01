@@ -37,7 +37,18 @@ TYPES = {
 }
 # One short closing line on every page (his request, 29.12.2026)
 TAGLINE = "חדשות ועדכוני שוק ההון"  # small, under MONEY MIND (31.12.2026); the name stays only in the closing line
-OWNER_LINE = (f"לא המלצה · © {dt.date.today().year} כל הזכויות שמורות ל־<bdi>ELAD YAKOV</bdi>")
+def owner_line(root, year=None):
+    """Two quiet lines: disclosure, then rights and the small link to about/ (his request, 1.1.2027)."""
+    return (f'סקירה כללית, לא המלצה · ייתכנו החזקות בניירות שמוזכרים<br>© {year or dt.date.today().year} כל הזכויות שמורות ל־<bdi>ELAD YAKOV</bdi>'
+            f' · <a href="{root}about/">נגישות ומידע</a>')
+
+
+def readable(raw):
+    """Light view: green, red and gold dark enough to read on tinted cards (4.5:1). Every page also declares its language."""
+    for a, b in (("#0b7a4b", "#076239"), ("#c62f21", "#a3241a"), ("#9a6a00", "#765000")):
+        raw = raw.replace(a, b)
+    raw = raw.replace("background:var(--acc);color:#fff", "background:var(--acc);color:light-dark(#fff,#0b0e13)")
+    return re.sub(r"<html(?![^>]*\blang=)", '<html lang="he"', raw, count=1)
 DAYS = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]  # weekday() 0=Monday
 
 e = lambda s: html.escape(str(s or ""), quote=True)
@@ -473,7 +484,8 @@ def refresh_bars():
         before = raw = f.read_text(encoding="utf-8")
         if not PDF:
             raw = PDF_BTN.sub("", raw)
-        raw = OLD_FOOT.sub(f'<p class="mm-own">{OWNER_LINE}</p>', raw)
+        year = (re.search(r'class="mm-own">[^<]*(?:<br/?>)?[^<]*© (\d{4})', raw) or [None, None])[1]
+        raw = readable(OLD_FOOT.sub(lambda m: f'<p class="mm-own">{owner_line("../../", year)}</p>', raw))
         soup = BeautifulSoup(raw, "html.parser")
         nav = soup.select_one(".mm-bar .mm-nav")
         if nav is None:
@@ -595,7 +607,7 @@ def clean_page(raw, item, has_pdf):
 <nav class="mm-nav"><a class="mm-link" href="../../">כל הסיכומים</a>{SHARE_BTN}{pdf_btn}</nav>
 </div></div>"""
     foot = f"""<div class="mm-foot" dir="rtl" lang="he"><div class="mm-in">
-<p class="mm-own">{OWNER_LINE}</p>
+<p class="mm-own">{owner_line("../../")}</p>
 </div></div>"""
     body.insert(0, BeautifulSoup(bar, "html.parser"))
     body.append(BeautifulSoup(foot, "html.parser"))
@@ -603,7 +615,7 @@ def clean_page(raw, item, has_pdf):
     out = str(soup)
     if not out.lstrip().lower().startswith("<!doctype"):
         out = "<!doctype html>\n" + out
-    return old_phone_colors(fix_stack(set_theme(out, "../../")))
+    return old_phone_colors(fix_stack(set_theme(readable(out), "../../")))
 
 
 # ---------------------------------------------------------------- rendering helpers
@@ -928,7 +940,7 @@ def build_index(items):
 </div><div id="grab" tabindex="0" role="application" aria-label="גלובוס: גוררים לכל כיוון או משתמשים בחיצים, ולוחצים על עיר לפרטי הבורסה"></div></header>
 <main>
 {main}
-<footer><p>{OWNER_LINE}</p></footer>
+<footer><p>{owner_line("")}</p></footer>
 </main>
 <script>
 document.addEventListener('DOMContentLoaded',function(){{var t=document.querySelector('.mm-theme');if(t)document.body.prepend(t)}});
@@ -986,10 +998,32 @@ def build_latest(items):
             redirect_page(f"latest/{t}/", lst[0], 2, TYPES[t]["last"])
 
 
+def build_about():
+    """about/: one short page for accessibility, disclosure, privacy and rights (text in tools/about.py)."""
+    import about
+    d = ROOT / "about"
+    d.mkdir(exist_ok=True)
+    page = f"""<!doctype html>
+<html lang="he" dir="rtl"><head>
+{head_common("נגישות ומידע – MONEY MIND", "נגישות, גילוי נאות, פרטיות וזכויות באתר MONEY MIND.", BASE + "/about/", BASE + "/assets/og-default.jpg", 1)}
+<link rel="stylesheet" href="../{home_asset("bar.css")}">
+<style>{about.CSS}</style>
+</head><body>
+<div class="mm-bar"><div class="mm-in">
+<a class="mm-brand" href="../" aria-label="MONEY MIND – כל הסיכומים"><img src="../assets/logo.png" alt=""><span class="mm-wm"><b>MONEY MIND</b><i class="mm-tag" dir="rtl">{TAGLINE}</i></span></a>
+<nav class="mm-nav"></nav>
+</div></div>
+{about.body()}
+<div class="mm-foot"><div class="mm-in"><p class="mm-own">{owner_line("../")}</p></div></div>
+</body></html>"""
+    (d / "index.html").write_text(old_phone_colors(fix_stack(set_theme(page, "../"))), encoding="utf-8")
+
+
 def rebuild():
     items = load()
     build_index(items)
     build_latest(items)
+    build_about()
 
 
 # ---------------------------------------------------------------- main

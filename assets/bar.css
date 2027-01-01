@@ -66,3 +66,5 @@
 /* 31.12.2026: very narrow screens (fold covers, small phones) – long sources and move lists wrap instead of being cut */
 @media (max-width:345px){.mm-lt.mm-one,.mk .i,main bdi[dir=ltr]{white-space:normal!important}}
 @media (max-width:300px){td .n{white-space:normal!important}table.stack tr{grid-template-columns:minmax(0,1fr)!important}main .n,main .mm-unit{overflow-wrap:anywhere}main .chip{white-space:normal!important}}
+/* 1.1.2027: the quiet info link in the closing line */
+.mm-foot .mm-own a{color:inherit!important;text-decoration:underline!important;text-underline-offset:3px;display:inline-block;padding:6px 0}
