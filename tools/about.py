@@ -1,6 +1,6 @@
 """The quiet info page (about/): accessibility, disclosure, privacy, rights. His request, 1.1.2027: small, out of the way, one short page.
 CONTACT: an address he chose to publish. Empty = the contact section is left out."""
-CONTACT = ""
+CONTACT = "moneymind.9669@gmail.com"
 CHECKED = "1 בינואר 2027"
 
 CSS = """
