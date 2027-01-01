@@ -7,7 +7,7 @@
 <meta content="סיכום שנת 2026: שנה סוערת, סיום חיובי" property="og:title"/>
 <meta content="מדד S&amp;P 500 ירד פעמיים וסיים את 2026 בעלייה של 6.1%. הסקטורים שהובילו, המניות שעלו וירדו הכי הרבה, והסיבות." property="og:description"/>
 <meta content="https://elad6996.github.io/moneymind/b/2026-12-31-yearly/" property="og:url"/>
-<meta content="https://elad6996.github.io/moneymind/b/2026-12-31-yearly/og.jpg?v=01011515" property="og:image"/>
+<meta content="https://elad6996.github.io/moneymind/b/2026-12-31-yearly/og.jpg?v=01011545" property="og:image"/>
 <meta content="1200" property="og:image:width"/>
 <meta content="630" property="og:image:height"/>
 <meta content="summary_large_image" name="twitter:card"/>
@@ -976,6 +976,12 @@ main p .s,main td .s,.cast bdi .s{padding-block:11px}
  .hero.band{padding-top:11px}
  .st.all{margin-top:14px}.st.all .cv{margin-top:22px;height:clamp(172px,calc(100svh - 460px),240px)}.st.all .nvx{margin-top:10px}
 }
+/* דפדפן עם סרגל כפתורים תחתון משאיר רק כ־585 פיקסלים: הגרף מתכווץ מעט, וכפתור הסיפור נכנס שלם */
+@media screen and (max-width:559px) and (min-height:540px) and (max-height:630px){
+ .hero.band{padding-top:8px}
+ .st.all{margin-top:6px}.st.all .cv{margin-top:20px;height:clamp(112px,calc(100svh - 444px),190px)}.st.all .nvx{margin-top:6px}
+}
+@media screen and (max-width:559px) and (min-height:540px) and (max-height:580px){.st.all .cv::after{right:19%}}
 
 /* ===== read: קריאות הסיפור. סגירת SPY בולטת, וכתב קטן גדול ובהיר במדרגה ===== */
 .hero .deck{color:var(--mut)}

@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SIZES = [(280, 653), (320, 568), (344, 882), (360, 780), (375, 667), (390, 844), (393, 852), (402, 874), (412, 915),
+SIZES = [(280, 653), (320, 568), (344, 882), (360, 780), (360, 585), (375, 667), (390, 844), (393, 852), (402, 874), (412, 915),
          (430, 932), (440, 956), (480, 1040), (673, 841), (640, 360), (844, 390), (956, 440)]
 
 JS = r"""()=>{const o=[],vw=document.documentElement.clientWidth,sw=document.documentElement.scrollWidth;if(sw>vw+1)o.push(['scroll',sw-vw]);

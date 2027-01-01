@@ -564,7 +564,7 @@ def clean_page(raw, item, has_pdf):
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(rtl_first(desc))}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{url}og.jpg?v={re.sub(r'[^0-9]', '', item['published_at'])[4:12]}">
+<meta property="og:image" content="{url}og.jpg?v={re.sub(r'[^0-9]', '', item.get('published_at') or '')[4:12]}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
