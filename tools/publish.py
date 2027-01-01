@@ -562,9 +562,9 @@ def clean_page(raw, item, has_pdf):
 <meta property="og:site_name" content="MONEY MIND">
 <meta property="og:locale" content="he_IL">
 <meta property="og:title" content="{e(title)}">
-<meta property="og:description" content="{e(desc)}">
+<meta property="og:description" content="{e(rtl_first(desc))}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{url}og.jpg">
+<meta property="og:image" content="{url}og.jpg?v={re.sub(r'[^0-9]', '', item['published_at'])[:14]}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -739,11 +739,22 @@ def bar_check(page_path):
     return bad
 
 
+def rtl_first(t):
+    """WhatsApp picks the direction from the first letter: a Hebrew line that opens with a ticker needs a mark before it."""
+    m = re.search(r"[A-Za-z\u0590-\u05ff]", t)
+    return "\u200f" + t if m and m.group().isascii() and re.search(r"[\u0590-\u05ff]", t) else t
+
+
 def make_og(item, out_path):
     fonts = (ROOT / "assets/fonts/fonts.css").resolve().as_uri()
     logo = (ROOT / "assets/logo.png").resolve().as_uri()
     summ = item.get("summary") or ""
     when = f"{day_name(item['date'])} · {heb_date(item['date'])}" + (f" · {item['time']}" if item.get("time") else "")
+    chip = item["type_label"]
+    if item["type"] == "yearly":  # a year is not a day: the card opens with the headline, never with a weekday and an hour
+        chip, _, when = item["title"].partition(": ")
+        if not when:
+            chip, when = item["type_label"], item["title"]
     doc = f"""<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8">
 <link rel="stylesheet" href="{fonts}"><style>
 *{{box-sizing:border-box;margin:0}}
@@ -760,7 +771,7 @@ p{{margin-top:18px;font:500 32px/1.35 Heebo,sans-serif;color:#cfd3dc;display:-we
 .bar{{position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,#3ccf8e,#e6b84c)}}
 </style></head><body><div class="wrap">
 <div class="top"><img src="{logo}" alt=""><div><div class="wm">MONEY MIND</div><div class="nm">{e(TAGLINE)}</div></div></div>
-<div class="chip">{e(item['type_label'])}</div>
+<div class="chip">{e(chip)}</div>
 <h1>{e(when)}</h1>
 <p>{e(summ)}</p>
 </div><div class="bar"></div></body></html>"""
