@@ -564,7 +564,7 @@ def clean_page(raw, item, has_pdf):
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(rtl_first(desc))}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{url}og.jpg?v={re.sub(r'[^0-9]', '', item['published_at'])[:14]}">
+<meta property="og:image" content="{url}og.jpg?v={re.sub(r'[^0-9]', '', item['published_at'])[4:12]}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -574,7 +574,7 @@ def clean_page(raw, item, has_pdf):
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
 <link rel="stylesheet" href="../../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../{home_asset("bar.css")}">
-<script src="../../assets/share.js" defer></script>
+<script src="../../assets/share.js?v=2" defer></script>
 """
     head.insert(0, BeautifulSoup(head_html, "html.parser"))
     fix_headline(soup)  # after the head exists: its CSS goes into the head
@@ -993,6 +993,17 @@ def rebuild():
 
 
 # ---------------------------------------------------------------- main
+def short_copy(out, year):
+    """The yearly page also lives at b/<year>/: a full copy with its own address and cover, so chat apps build its card from scratch."""
+    d = ROOT / "b" / year
+    d.mkdir(parents=True, exist_ok=True)
+    html = (out / "index.html").read_text(encoding="utf-8")
+    old, new = f"{BASE}/b/{out.name}/", f"{BASE}/b/{year}/"
+    html = html.replace(old + "og.jpg", new + "cover.jpg").replace(old, new)
+    (d / "index.html").write_text(html, encoding="utf-8")
+    shutil.copyfile(out / "og.jpg", d / "cover.jpg")
+
+
 def link_weekly(items, bid):
     """Links the pair; returns the id of the other page if it exists."""
     import weekly_series
@@ -1110,6 +1121,8 @@ def main():
     if PDF:
         item["pdf"] = True
     make_og(item, out / "og.jpg")
+    if a.type == "yearly":
+        short_copy(out, a.date[:4])
 
     items = [i for i in load() if i["id"] != bid] + [item]
     save(items)

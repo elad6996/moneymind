@@ -4,7 +4,10 @@
   if (!btn) return;
   function link() {
     var c = document.querySelector('link[rel="canonical"]');
-    return c && c.href ? c.href : location.href.split('#')[0];
+    var u = c && c.href ? c.href : location.href.split('#')[0];
+    /* WhatsApp keeps the first card it built for an address: the version makes every new publish a new card */
+    var g = document.querySelector('meta[property="og:image"]'), m = g && /[?&]v=(\d+)/.exec(g.content || '');
+    return m && u.indexOf('?') < 0 ? u + '?v=' + m[1] : u;
   }
   function toast(msg, url) {
     var t = document.getElementById('mm-toast');
