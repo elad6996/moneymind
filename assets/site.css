@@ -81,3 +81,5 @@ footer p{margin:0 0 10px}
 @media(min-width:600px) and (max-height:540px){main{margin-top:0;padding-top:14px}.filters{position:static}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.filters,.pdf,.go{display:none!important}}
+/* old phones: written by publish.py --old-colors, run it after a color change here */
+@supports not (color:light-dark(#000,#fff)){:root:root{--bg:#0b0e13;--card:#151a22;--ink:#eef0f4;--mut:#b9c0cb;--line:#2a2f3a;--acc:#8f98ff;--icon:#e6b84c;--tile:#e6b84c1a;--press:#1d2540;--lift:inset 0 1px 0 #ffffff0f,0 12px 28px -18px #0009}:root .list a:first-child{background:#1a2036}:root[data-theme=light]{--bg:#f5f6fa;--card:#ffffff;--ink:#12141a;--mut:#4a505b;--line:#e2e5ea;--acc:#1d2bd8;--icon:#8a6410;--tile:#fbf3df;--press:#e9ebfb;--lift:inset 0 1px 0 #fff,0 12px 28px -18px #12183a24}:root[data-theme=light] .list a:first-child{background:#e9ebfb}}

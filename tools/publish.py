@@ -401,23 +401,50 @@ def fix_stack(html):
 _LD = re.compile(r"light-dark\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*((?:[^(),]|\([^()]*\))+?)\s*\)")
 
 
+def _plain_colors(css, inline=""):
+    """The light-dark() colors of a stylesheet (and of style attributes) as plain values, for phones that lack it."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    dark, light = [], []
+    for sel, body in re.findall(r"([^{}]+)\{([^{}]*light-dark\([^{}]*)\}", css):
+        dec = ";".join(d.strip() for d in body.split(";") if "light-dark(" in d)
+        sels = [x.strip() for x in sel.split(",")]
+        drk = [x.replace(":root", ":root:root", 1) if x.startswith(":root") else f":root {x}" for x in sels]   # wins over a <style> further down
+        dark.append(f"{','.join(drk)}{{{_LD.sub(lambda m: m.group(2), dec)}}}")
+        lit = [x.replace(":root", ":root[data-theme=light]", 1) if x.startswith(":root") else f":root[data-theme=light] {x}" for x in sels]
+        light.append(f"{','.join(lit)}{{{_LD.sub(lambda m: m.group(1), dec)}}}")
+    decs = {d.strip() for st in re.findall(r'\bstyle="([^"]*light-dark\([^"]*)"', inline) for d in st.split(";") if "light-dark(" in d}
+    for dec in sorted(decs):   # charts and borders with style="fill:light-dark(…)"
+        prop = dec.split(":")[0]
+        d, l = (_LD.sub(lambda m: m.group(i), dec).split(":", 1)[1].strip() for i in (2, 1))
+        dark.append(f'[style*="{dec}"]{{{prop}:{d}!important}}')
+        light.append(f':root[data-theme=light] [style*="{dec}"]{{{prop}:{l}!important}}')
+    return "@supports not (color:light-dark(#000,#fff)){" + "".join(dark + light) + "}" if dark else ""
+
+
 def old_phone_colors(html):
     """Phones without light-dark() (iPhone before iOS 17.5, old Android browsers) lose every color and the chart candles.
     Repeats the page's own colors for them as plain values, dark by default. Newer phones skip the block."""
     html = re.sub(r'<style id="mm-oldcolors">.*?</style>\n?', "", html, flags=re.S)
-    dark, light = [], []
-    for css in re.findall(r"<style\b[^>]*>(.*?)</style>", html, flags=re.S | re.I):
-        css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
-        for sel, body in re.findall(r"([^{}]+)\{([^{}]*light-dark\([^{}]*)\}", css):
-            dec = ";".join(d.strip() for d in re.split(r";", body) if "light-dark(" in d)
-            sels = [x.strip() for x in sel.split(",")]
-            dark.append(f"{','.join(sels)}{{{_LD.sub(lambda m: m.group(2), dec)}}}")
-            lit = [x.replace(":root", ":root[data-theme=light]", 1) if x.startswith(":root") else f":root[data-theme=light] {x}" for x in sels]
-            light.append(f"{','.join(lit)}{{{_LD.sub(lambda m: m.group(1), dec)}}}")
-    if not dark:
-        return html
-    block = "@supports not (color:light-dark(#000,#fff)){" + "".join(dark + light) + "}"
-    return html.replace("</head>", f'<style id="mm-oldcolors">{block}</style>\n</head>', 1)
+    sty = re.compile(r"<style\b[^>]*>(.*?)</style>", re.S | re.I)
+    block = _plain_colors("\n".join(sty.findall(html)), sty.sub("", html))
+    return html.replace("</head>", f'<style id="mm-oldcolors">{block}</style>\n</head>', 1) if block else html
+
+
+OLD_CSS = "\n/* old phones: written by publish.py --old-colors, run it after a color change here */\n"
+
+
+def old_colors_all():
+    """Adds that block to every published page and to the home page CSS. Nothing else in them changes."""
+    count = 0
+    for f in sorted((ROOT / "b").glob("*/index.html")):
+        raw = f.read_text(encoding="utf-8")
+        new = old_phone_colors(raw)
+        if new != raw:
+            f.write_text(new, encoding="utf-8"); count += 1
+    css = ROOT / "assets" / "site.css"
+    base = css.read_text(encoding="utf-8").split(OLD_CSS)[0].rstrip("\n")
+    css.write_text(base + OLD_CSS + _plain_colors(base) + "\n", encoding="utf-8")
+    return count
 
 
 def set_theme(html, up):
@@ -985,6 +1012,7 @@ def main():
     ap.add_argument("--source-version", help="גרסת הארטיפקט המקורי")
     ap.add_argument("--rebuild", action="store_true")
     ap.add_argument("--refresh-bars", action="store_true", help="מעדכן את הפס העליון (כפתור שיתוף, מצב כהה) בכל העמודים שפורסמו")
+    ap.add_argument("--old-colors", action="store_true", help="צבעים לטלפונים ישנים בכל העמודים ובדף הבית. אחריו --rebuild")
     ap.add_argument("--fix-bidi", metavar="FILE", help="מתקן במקום סוגריים, טיקרים וצבעי עלייה/ירידה בעמוד (גם לעמוד הארטיפקט)")
     ap.add_argument("--link-weekly", metavar="ID", help="מחבר סיכום שבועי והכנה לשבוע שכבר פורסמו (חלק 1 וחלק 2)")
     a = ap.parse_args()
@@ -1009,6 +1037,8 @@ def main():
         f.write_text(out_, encoding="utf-8"); print(f"bidi: {cnt} units, colors fixed: {col}"); return
     if a.refresh_bars:
         print(f"bars refreshed: {refresh_bars()} pages"); return
+    if a.old_colors:
+        print(f"old colors: {old_colors_all()} pages + home CSS"); return
     if a.rebuild:
         rebuild(); print("rebuilt"); return
     for req in ("type", "date", "title", "html"):
