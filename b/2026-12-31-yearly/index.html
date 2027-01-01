@@ -842,10 +842,191 @@ html{scroll-padding-top:118px}.ch,.deep{scroll-margin-top:0}
 @media print{.fx-pre{transform:none!important}#gs .fx-face{display:none}}
 body.full /* 5 הכרטיס נשכב ישר פעם אחת, כשהוא נכנס למסך */
  .fx-pre{transform:none}
+
+/* ===== color: ירוק ואדום מעודנים. הצבע במספר ובפס דק, לא במשטח ===== */
+/* כהה: L .735 C .12 לשני הצבעים (oklch). בהיר: האדום מעט רווי יותר, כדי שלא ייראה חום. הסיומת b: גרסה שקטה לפסים ולקווים */
+main{--up:light-dark(#006d45,#5ac190);--dn:light-dark(#a1392e,#eb8b7d);--upb:light-dark(#519773,#45926e);--dnb:light-dark(#bf6b5f,#b2695f)}
+/* כמה המשטחים הניטרליים מורמים מהלוח */
+main{--l1:5%;--l2:11%;--l3:6%}:root[data-theme=light] main{--l1:2.5%;--l2:8%;--l3:4%}
+/* המסך הראשון: הכותרת, גרף הסיפור וההילה נשארים בדיוק בגוונים שלהם */
+.st,.hero h1,.hero::before{--up:light-dark(#0a6a43,#45d39a);--dn:light-dark(#ad2c20,#ff7f73)}
+@supports not (color:light-dark(#000,#fff)){
+ main{--up:#5ac190;--dn:#eb8b7d;--upb:#45926e;--dnb:#b2695f}:root[data-theme=light] main{--up:#006d45;--dn:#a1392e;--upb:#519773;--dnb:#bf6b5f}
+ .st,.hero h1,.hero::before{--up:#45d39a;--dn:#ff7f73}:root[data-theme=light] main :is(.st,.hero h1){--up:#0a6a43;--dn:#ad2c20}:root[data-theme=light] .hero::before{--up:#0a6a43;--dn:#ad2c20}
+}
+
+/* לשוניות: משטח ניטרלי, והצבע רק במשולש */
+.mvx .y-tb [aria-selected=true],.mvx .y-tb .y-d[aria-selected=true]{color:var(--ink);background:color-mix(in srgb,var(--ink) var(--l2),var(--panel))}
+.mvx .y-tb [aria-selected=true] .y-tri{color:var(--up)}.mvx .y-tb .y-d[aria-selected=true] .y-tri{color:var(--dn)}
+
+/* כרטיסים: לוח ניטרלי. המקום הראשון בהיר במדרגה, עם שפה דקה בצבע */
+.mvx .y-pn{--cb:var(--upb)}.mvx .y-pn.y-d{--cb:var(--dnb)}
+.mvx ol>li:nth-child(-n+3){--s:var(--panel)}
+.mvx ol>li:nth-child(1){--s:color-mix(in srgb,var(--ink) var(--l1),var(--panel))}
+.mvx ol>li:nth-child(-n+3)::before{background:linear-gradient(color-mix(in srgb,var(--f),var(--ink) var(--fx-tp)) 8px,color-mix(in srgb,var(--f),var(--fx-sm) var(--fx-sh)) 26px)}
+.mvx ol>li:nth-child(1)::before{background:linear-gradient(color-mix(in srgb,var(--f),color-mix(in srgb,var(--c) 45%,var(--ink)) 30%) 8px,color-mix(in srgb,var(--f),var(--fx-sm) var(--fx-sh)) 30px)}
+
+/* פסים דקים באותה תיבה ובאותו אורך */
+.mvx .y-bar{--c:var(--cb);--t:2px;background:linear-gradient(color-mix(in srgb,var(--ink) 9%,transparent) 0 0) 0 50%/100% var(--t) no-repeat}
+.mvx ol>li:nth-child(-n+3) .y-bar{--t:3px}.mvx ol>li:nth-child(1) .y-bar{--t:4px}
+.mvx .y-bar i{position:relative;top:calc(50% - var(--t)/2);height:var(--t)!important}
+
+/* "מהשיא" שקט מהשינוי השנתי */
+.mvx .y-off .dn{color:color-mix(in srgb,var(--dn) 58%,var(--mut))}
+
+/* אותה משפחה בשאר הדף */
+.secx .y-s{border-right-color:var(--upb)}.secx .y-s+.y-s{border-right-color:var(--dnb)}
+.act::before{background:var(--upb)}.act.r::before{background:var(--dnb)}
+.secx .y-pl,.b i,.mir i,.dv i,.gb i{--up:var(--upb);--dn:var(--dnb)}
+.secx .y-b{--hi:color-mix(in srgb,var(--up) 80%,var(--fx-lit))}.secx .y-b.dn{--hi:color-mix(in srgb,var(--dn) 80%,var(--fx-lit))}
+.vs:not(.flat) p,.vs:not(.flat) p.r,.pill,.pill.dn{background:color-mix(in srgb,var(--ink) var(--l3),transparent)}
+.wl .sp .l{stroke-width:1.6}.wl .sp .f{opacity:.08}
+
+
+/* ===== כפתורים .bt: מסגרת או מילוי זהב = אפשר ללחוץ. ארבעה סוגים: ראשי, משני, שורה שנפתחת, מתג ===== */
+:root{--bt-line:color-mix(in srgb,var(--act) 52%,var(--rule));--bt-press:color-mix(in srgb,var(--act) 22%,transparent);--bt-soft:color-mix(in srgb,var(--ink) 10%,transparent)}
+:root[data-theme=light]{--bt-line:color-mix(in srgb,var(--gold) 50%,var(--rule))}
+main :is(button,summary,.s,.tick span),.mm-bar :is(a,button){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+main :is(button,summary,input[type=range]):focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+/* ראשי: זהב מלא. משני: מסגרת זהב דקה */
+.nx,.bk,.dn2 button,.gs .ans button,.bt-b{min-height:48px;border-radius:99px;font:600 16px/1.25 Rubik,Heebo,sans-serif}
+.nx,.dn2 .dnx{border:0;background:var(--act);color:#14110f}
+.bk,.dn2 .dcl,.bt-b{border:1.5px solid var(--bt-line);background:none;color:var(--ink)}
+.gs .ans button{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--bt-line)}
+.dn2 .dnx{text-align:center;max-width:none}.dn2 .dcl{flex:0 0 auto;text-align:center}
+.nvx .bk:disabled{opacity:1;color:color-mix(in srgb,var(--mut) 48%,var(--bg));border-color:var(--rule)}
+.bt-b{display:block;width:100%;margin-top:14px;padding:8px 18px;cursor:pointer}
+#fl{position:relative;min-height:44px;margin-block:-3px;padding:0 15px;border:1.5px solid var(--bt-line);background:none;color:var(--ink)}
+#fl[aria-pressed=true]{background:var(--act);color:#14110f;border-color:transparent}
+
+/* מתג: מה שנבחר מורם, בולט וכתוב בצבע מלא */
+.vwb{padding:1px}
+.vwb button,.tabs.two button{min-height:44px;min-width:54px;border:2px solid transparent;border-radius:12px;background-clip:padding-box;color:var(--mut)}
+.vwb button[aria-pressed=true],.tabs.two button[aria-pressed=true]{background-color:color-mix(in srgb,var(--ink) 17%,var(--panel));color:var(--ink);font-weight:600}
+.tabs.two{padding:1px}
+.chs button{min-height:44px;border:1.5px solid var(--bt-line);background:none;color:var(--ink);font-weight:500}
+.chs button[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 17%,var(--panel));border-color:color-mix(in srgb,var(--ink) 62%,transparent);color:var(--ink);font-weight:600}
+.mvx .y-tb button{min-height:48px;color:var(--ink)}
+.mvx .y-tb button[aria-selected=false] .y-tri{opacity:.55}
+.mvx .y-tb button[aria-selected=true]{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 48%,transparent)}
+
+/* שורה שנפתחת: חץ בעיגול, וכל הרוחב לחיץ */
+.secx .y-r,.folds.q>.more>summary{position:relative;isolation:isolate}
+.secx .y-r::before,.folds.q>.more>summary::before{content:"";position:absolute;z-index:-1;inset:0 -12px;border-radius:12px}
+.secx:not(.y-mini) .y-r,.secx:not(.y-mini) .y-ix .y-r{grid-template-columns:minmax(0,1fr) auto 30px}
+.secx .y-cv0,.bt-ch{flex:none;width:30px;height:30px;padding:7px;border-radius:50%;background:var(--bt-soft);fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.secx details[open]>summary .y-cv0,[open]>summary>.bt-ch{transform:scaleY(-1);background:color-mix(in srgb,var(--act) 24%,transparent);stroke:var(--gold)}
+.secx .y-cv0{margin-block:-4.5px}
+.bt-row::after{display:none!important}
+.folds.q>.more>summary{min-height:56px}
+.more.bt-src{margin-top:16px}
+.bt-src>summary{justify-content:space-between;min-height:56px;padding:8px 16px;border:1px solid var(--rule);border-radius:18px;font-weight:500}
+@media(min-width:620px){.secx:not(.y-mini) .y-r,.secx:not(.y-mini) .y-ix .y-r{grid-template-columns:132px minmax(0,1fr) 74px 30px}}
+
+/* לעומק: הפלוס הופך לאיקס באותו מקום, והכפתור לא זז כשהוא נפתח */
+.deep,.deep[open]{margin-top:22px}
+.deep>summary::after,.deep[open]>summary::after{content:"";background:linear-gradient(#14110f 0 0) center/16px 2.5px no-repeat,linear-gradient(#14110f 0 0) center/2.5px 16px no-repeat,var(--act);transition:transform .22s}
+.deep[open]>summary::after{transform:rotate(135deg)}
+.deep[open]>summary{border-radius:18px;border-color:color-mix(in srgb,var(--act) 62%,transparent);box-shadow:0 -20px 0 var(--bg)}
+
+/* הסרגל: מסילה עבה, כפתור גדול, והמספרים לחיצים ויושבים בדיוק מתחת לעצירות */
+.lab input[type=range]{height:48px}
+.lab input::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(to left,var(--act) var(--bt-v,0%),color-mix(in srgb,var(--ink) 15%,transparent) 0)}
+.lab input::-webkit-slider-thumb{width:34px;height:34px;margin-top:-12px}
+.lab input::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(to left,var(--act) var(--bt-v,0%),color-mix(in srgb,var(--ink) 15%,transparent) 0)}
+.lab input::-moz-range-thumb{width:28px;height:28px}
+.tick.bt-t{--k:44px;display:flex;justify-content:space-between;padding:0;margin:-2px calc(17px - var(--k)/2) 0}
+.bt-t span{flex:none;box-sizing:border-box;width:var(--k);padding:0;display:grid;place-items:center;height:44px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.bt-t i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--bt-soft);color:var(--ink);font-style:normal}
+.bt-t .bt-on i{background:var(--act);color:#14110f}
+.lab .alt{margin-top:8px;min-height:1.6em}
+
+/* מקורות: 44 פיקסלים לכל קישור, בלי להיכנס לשורה השכנה */
+main :not(.sc)>.srcs{margin-block:-4px -10px}
+main :not(.sc)>.srcs .s,.srcl .s{display:inline-flex;align-items:center;min-height:44px;padding:0}
+.sc .srcs .s{padding-block:11px}
+.srcl{gap:0}.srcl li{gap:0 18px;padding:8px 0 2px}.srcl li>b{flex:1 1 100%}
+main p .s,main td .s,.cast bdi .s{padding-block:11px}
+.mm-theme{position:relative}.mm-theme::after{content:"";position:absolute;inset:-3px -7px}
+
+/* לחיצה: תגובה מיידית, אחידה לכל סוג */
+.bt-dn{transition-duration:0s!important}
+:is(.nx,.dnx).bt-dn{background:color-mix(in srgb,var(--act) 74%,var(--bg))}
+:is(.bk,.dcl,.bt-b,.chs button).bt-dn,#fl.bt-dn,.gs .ans button.bt-dn{background:var(--bt-press)!important}
+#fl[aria-pressed=true].bt-dn{background:color-mix(in srgb,var(--act) 74%,var(--bg))!important}
+:is(.vwb,.tabs.two) button.bt-dn{background-color:var(--bt-press)}
+.mvx .y-tb button.bt-dn{background:color-mix(in srgb,var(--ink) 14%,var(--panel))}
+.stg button.bt-dn{background:color-mix(in srgb,var(--c) 24%,var(--bg))}
+:is(.secx .y-r,.folds.q>.more>summary).bt-dn::before{background:var(--bt-press)}
+.bt-src>summary.bt-dn{background:var(--bt-press)}
+.deep>summary.bt-dn{background:color-mix(in srgb,var(--act) 30%,var(--panel))}
+.s.bt-dn{color:var(--gold);text-decoration-color:var(--gold)}
+.bt-t .bt-dn i{background:var(--bt-press)}
+@media(prefers-reduced-motion:no-preference){
+ :is(.nx,.bk,.dnx,.dcl,.bt-b,.chs button,.stg button).bt-dn,#fl.bt-dn{transform:scale(.97)}
+ :is(.nx,.bk,.dnx,.dcl,.bt-b,#fl,.chs button){transition:transform .15s,background-color .15s}
+}
+@media(hover:hover){:is(.bk,.dcl,.bt-b,.chs button,#fl):not(:disabled):hover{border-color:var(--act)}:is(.nx,.dnx):hover{background:color-mix(in srgb,var(--act) 88%,var(--ink))}}
+/* כפתור המעבר בסוף הרשימה: רק כשרואים רשימה אחת */
+.bt-sw{display:none}
+@media(max-width:899px){body:not(.full) .mvx.on .bt-sw{display:block}}
+@media(max-width:345px){.dn2 button{padding-inline:14px}.chs button{padding-inline:12px}.tick.bt-t{--k:34px}.bt-t i{width:32px;height:32px}}
+@media print{.bt-b,.bt-ch{display:none!important}}
+/* לעומק: לוח נקי עם מסגרת זהב, בלי מילוי חום */
+.deep>summary,.deep[open]>summary{background:var(--panel);border-color:color-mix(in srgb,var(--act) 78%,transparent)}
+@media(hover:hover){.deep>summary:hover{background:color-mix(in srgb,var(--act) 8%,var(--panel))}}
+
+
+/* ===== גלילה והתמצאות .sc- : בטלפון נשארת דבוקה שורה אחת, פרקי הסיכום ===== */
+/* כפתור העומק לא קופץ 8 פיקסלים כשהוא נפתח */
+.deep[open]{margin-top:22px}
+@media screen and (max-width:759px),screen and (max-height:500px){
+ .mm-bar{position:static;box-shadow:none}
+ .nv{position:sticky;top:0;background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+ html{scroll-padding-top:64px}
+ .hero.ch{scroll-margin-top:60px}
+ /* הקו הזהוב יוצא מתיבת הכותרת: אותו מראה, והכותרת עצמה היא נקודת הנחיתה */
+ .band+.band h2{position:relative;margin-top:18px}
+ .band+.band h2::before{position:absolute;top:-18px;right:0;margin:0}
+ /* הקו מתחת לפרק הנוכחי מתמלא לפי ההתקדמות בו */
+ .nvs a{position:relative}
+ .nvs a.on{border-bottom-color:color-mix(in srgb,var(--gold) 30%,transparent)}
+ .nvs a.on::after{content:"";position:absolute;inset:auto 0 -2px;height:2px;background:var(--gold);transform:scaleX(var(--sc-p,1));transform-origin:right}
+}
+@media screen and (max-width:759px) and (min-height:501px){
+ .deep[open]>summary{top:51px}
+ .deep[open]{scroll-margin-top:-13px}
+}
+/* שישה פרקים בשורה אחת, בלי גלילה הצידה ובלי חיתוך */
+@media screen and (max-width:559px){
+ .sc-h{display:none}
+ .nvi{padding-inline:8px}
+ .nvs{justify-content:space-between;gap:0}
+ .nvs a{padding:0 6px}
+}
+@media screen and (max-width:345px){.nvs a{font-size:15px;padding:0 4px}}
+@media screen and (max-width:309px){.nvi{padding-inline:6px}.nvs a{padding:0 2px}}
+
+/* מקומות 6 עד 10 מאחורי כפתור, רק כשיש לשוניות */
+.sc-mr{display:none}
+@media screen and (max-width:899px){
+ body:not(.full) .mvx.on:not(.sc-all) ol.sc-f>li:nth-child(n+6){display:none}
+ body:not(.full) .mvx.on .sc-mr{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:16px;padding:8px 16px;border:1px solid var(--rule);border-radius:99px;background:none;color:var(--ink);font:600 16px/1.3 Rubik,Heebo,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+ .sc-mr::after{content:"";width:8px;height:8px;margin-top:-4px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}
+ .sc-mr[aria-expanded=true]::after{margin-top:4px;transform:rotate(225deg)}
+}
+/* מתקפל סגור: המספר והמתג נשארים בשורה אחת בכל שלב */
+@media screen and (max-width:345px){.st.on:not(.all) .rt{flex-wrap:nowrap;gap:6px}.st.on:not(.all) .rt>*{min-width:0}.st.on:not(.all) .ro p{white-space:nowrap}.st.on:not(.all) .ro p:first-child{font-size:15px}.st.on:not(.all) .vwb button{min-width:46px;padding-inline:8px}}
+/* המסך הראשון: כפתור הסיפור נראה בלי לגלול */
+@media screen and (max-width:559px) and (min-height:560px){
+ .hero.band{padding-top:11px}
+ .st.all{margin-top:14px}.st.all .cv{margin-top:22px;height:clamp(172px,calc(100svh - 460px),240px)}.st.all .nvx{margin-top:10px}
+}
 </style>
 <style id="mm-headline">h1{text-wrap:balance;hyphens:none;-webkit-hyphens:none;overflow-wrap:normal;word-break:normal}h1 .mm-nw{white-space:nowrap;unicode-bidi:isolate;direction:ltr}</style><style id="mm-bidi">.mm-lt{direction:ltr;unicode-bidi:isolate}.mm-lt.mm-one{white-space:nowrap}.mm-unit{direction:ltr;unicode-bidi:isolate;white-space:nowrap}.mm-q1{direction:ltr;unicode-bidi:isolate;white-space:nowrap}.mm-qb{display:block;direction:ltr;unicode-bidi:isolate;text-align:left;font-style:italic;margin:4px 0}</style><link rel="stylesheet" href="../../assets/theme.css">
 <script src="../../assets/theme.js"></script>
-<style id="mm-oldcolors">@supports not (color:light-dark(#000,#fff)){:root:root{--bg:#0d0e14;--ink:#eeedf3;--mut:#c3c6d6;--rule:#30334a;--panel:#161925;--acc:#8b95ff;--accs:#232a66;--up:#3ccf8e;--dn:#ff6b5c;--gold:#e6b84c;--golds:#181610;--quiet:#4a4e69}:root:root{--up:#7cc3a3;--dn:#e3948b;--gold:#cdb67f;--golds:#0d0e14;--panel:#14161f;--rule:#262937;--acc:#aab0cc}:root:root{--up:#45d39a;--dn:#ff7f73;--gold:#e6bb58;--panel:#171a26;--rule:#2b2f42;--acc:#9aa8ff}:root:root{--up:#45d39a;--dn:#ff7f73;--gold:#e6bb58;--goldt:#332c1f;--act:#e6bb58}:root[data-theme=light]{--bg:#ffffff;--ink:#14110f;--mut:#3d4150;--rule:#d3d6e0;--panel:#f3f4fa;--acc:#1d2bd8;--accs:#dfe2ff;--up:#0b7a4b;--dn:#c62f21;--gold:#835c00;--golds:#fbf3dd;--quiet:#b9bccb}:root[data-theme=light]{--up:#2c7556;--dn:#ad473c;--gold:#776026;--golds:#faf7ef;--panel:#f6f7fa;--rule:#dfe1e9;--acc:#4a5170}:root[data-theme=light]{--up:#0f7d51;--dn:#c53a2c;--gold:#7d5c0a;--panel:#f4f5fa;--rule:#dcdfe9;--acc:#2f43c9}:root[data-theme=light]{--up:#0a6a43;--dn:#ad2c20;--gold:#8a5f00;--goldt:#fdf0cf;--act:#f0c24e}}</style>
+<style id="mm-oldcolors">@supports not (color:light-dark(#000,#fff)){:root:root{--bg:#0d0e14;--ink:#eeedf3;--mut:#c3c6d6;--rule:#30334a;--panel:#161925;--acc:#8b95ff;--accs:#232a66;--up:#3ccf8e;--dn:#ff6b5c;--gold:#e6b84c;--golds:#181610;--quiet:#4a4e69}:root:root{--up:#7cc3a3;--dn:#e3948b;--gold:#cdb67f;--golds:#0d0e14;--panel:#14161f;--rule:#262937;--acc:#aab0cc}:root:root{--up:#45d39a;--dn:#ff7f73;--gold:#e6bb58;--panel:#171a26;--rule:#2b2f42;--acc:#9aa8ff}:root:root{--up:#45d39a;--dn:#ff7f73;--gold:#e6bb58;--goldt:#332c1f;--act:#e6bb58}:root main{--up:#5ac190;--dn:#eb8b7d;--upb:#45926e;--dnb:#b2695f}:root .st,:root .hero h1,:root .hero::before{--up:#45d39a;--dn:#ff7f73}:root[data-theme=light]{--bg:#ffffff;--ink:#14110f;--mut:#3d4150;--rule:#d3d6e0;--panel:#f3f4fa;--acc:#1d2bd8;--accs:#dfe2ff;--up:#0b7a4b;--dn:#c62f21;--gold:#835c00;--golds:#fbf3dd;--quiet:#b9bccb}:root[data-theme=light]{--up:#2c7556;--dn:#ad473c;--gold:#776026;--golds:#faf7ef;--panel:#f6f7fa;--rule:#dfe1e9;--acc:#4a5170}:root[data-theme=light]{--up:#0f7d51;--dn:#c53a2c;--gold:#7d5c0a;--panel:#f4f5fa;--rule:#dcdfe9;--acc:#2f43c9}:root[data-theme=light]{--up:#0a6a43;--dn:#ad2c20;--gold:#8a5f00;--goldt:#fdf0cf;--act:#f0c24e}:root[data-theme=light] main{--up:#006d45;--dn:#a1392e;--upb:#519773;--dnb:#bf6b5f}:root[data-theme=light] .st,:root[data-theme=light] .hero h1,:root[data-theme=light] .hero::before{--up:#0a6a43;--dn:#ad2c20}}</style>
 </head><body><div class="mm-bar" dir="rtl" lang="he"><div class="mm-in">
 <a aria-label="MONEY MIND – כל הסיכומים" class="mm-brand" href="../../"><img alt="" src="../../assets/logo.png"/><span class="mm-wm"><b>MONEY MIND</b><i class="mm-tag" dir="rtl">חדשות ועדכוני שוק ההון</i></span></a>
 <nav class="mm-nav"><a class="mm-link" href="../../">כל הסיכומים</a><button aria-label="שיתוף הקישור" class="mm-btn mm-share mm-ghost" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path></svg>שיתוף</button></nav>
@@ -1419,6 +1600,134 @@ body.full /* 5 הכרטיס נשכב ישר פעם אחת, כשהוא נכנס �
     var a=l.animate([T(0),T(90)],{duration:210,easing:'cubic-bezier(.5,0,.9,.6)'});
     a.onfinish=a.oncancel=function(){if(!f.parentNode)return;f.remove();l.animate([T(-90),T(0)],{duration:380,easing:'cubic-bezier(.15,.6,.3,1)'})};
   },true);
+})();
+
+
+/* כפתורים: תגובה מיידית, בלי לחיצה כפולה בטעות, ומה שנפתח תמיד נראה */
+(function(){
+  var A=function(s,r){return[].slice.call((r||document).querySelectorAll(s))},D=document,
+      calm=matchMedia('(prefers-reduced-motion:reduce)').matches,
+      full=function(){return D.body.classList.contains('full')},
+      mk=function(t,c,h){var b=D.createElement(t);if(t==='button')b.type='button';b.className=c;b.textContent=h||'';return b};
+
+  /* 1 מצב לחוץ: אחרי 50 אלפיות, כדי שגלילה שמתחילה על כפתור לא תהבהב */
+  var hot=null,tm=0,sel='main button,main summary,main .s,.bt-t span',
+      on=function(){if(hot)hot.classList.add('bt-dn')},
+      off=function(e,w){if(e)setTimeout(function(){e.classList.remove('bt-dn')},w||0)};
+  addEventListener('pointerdown',function(e){clearTimeout(tm);off(hot);hot=e.button?null:e.target.closest&&e.target.closest(sel);if(hot&&hot.disabled)hot=null;tm=setTimeout(on,50)},{passive:true});
+  addEventListener('pointerup',function(){clearTimeout(tm);on();off(hot,140);hot=null},{passive:true});
+  addEventListener('pointercancel',function(){clearTimeout(tm);off(hot);hot=null},{passive:true});
+
+  /* 2 הקשה כפולה מהירה על אותו כפתור נספרת פעם אחת. מקלדת וקוד לא מושפעים */
+  var lt=null,lw=0;
+  addEventListener('click',function(e){
+    if(!e.detail)return;var b=e.target.closest&&e.target.closest('main button,main summary');if(!b)return;
+    if(b===lt&&e.timeStamp-lw<300){e.preventDefault();e.stopImmediatePropagation();return}
+    lt=b;lw=e.timeStamp;
+  },true);
+
+  /* 3 שורות שנפתחות: אותו חץ כמו בסקטורים */
+  var cv=D.querySelector('.secx .y-cv0');
+  A('main .more:not(.deep)>summary').forEach(function(s){
+    if(!cv)return;var c=cv.cloneNode(true);c.setAttribute('class','bt-ch');s.appendChild(c);s.classList.add('bt-row');
+    if(!s.closest('.folds'))s.parentNode.classList.add('bt-src')});
+
+  /* 4 נפתח נמוך במסך: גלילה קצרה ורכה, רק כמה שצריך, והכותרת נשארת על המסך */
+  var bar=function(){var n=D.getElementById('nv'),m=D.querySelector('.mm-bar'),t=m?m.getBoundingClientRect().bottom:0;
+    return Math.max(0,t,n&&getComputedStyle(n).position==='sticky'?n.getBoundingClientRect().bottom:0)};
+  A('main details>summary').forEach(function(s){var d=s.parentNode;
+    s.addEventListener('click',function(){
+      if(full())return;
+      setTimeout(function(){
+        if(!d.open)return;
+        var a=s.getBoundingClientRect(),b=d.getBoundingClientRect(),h=b.bottom-a.bottom,
+            want=d.classList.contains('deep')?Math.min(h,innerHeight*.48):Math.min(h,innerHeight*.45)+8,
+            by=Math.min(a.bottom+want-innerHeight,a.top-bar()-10);
+        if(by>8&&innerHeight-a.bottom<want*.6)scrollBy({top:by,behavior:calm?'instant':'smooth'});
+      },60)})});
+
+  /* 5 סוף הרשימה: מעבר לרשימה השנייה, מההתחלה שלה */
+  A('.mvx').forEach(function(m){var t=A('.y-tb button',m),p=A('.y-pn',m);if(t.length!==2)return;
+    p.forEach(function(x,i){var b=mk('button','bt-b bt-sw',i?'לראות מי עלו':'לראות מי ירדו');
+      b.addEventListener('click',function(){t[1-i].click();t[1-i].focus({preventScroll:true});
+        scrollBy({top:m.getBoundingClientRect().top-bar()-10,behavior:'instant'})});
+      x.appendChild(b)})});
+
+  /* 6 ניחושים: לגלות הכול, ולחזור לנחש. הכרטיסים לא משנים גודל */
+  var gs=D.getElementById('gs');
+  if(gs){var q=A('li',gs),all=mk('button','bt-b bt-gs','לגלות הכול'),left=function(){return q.filter(function(l){return!l.classList.contains('open')})},
+        say=function(){all.textContent=left().length?'לגלות הכול':'לנחש שוב'};
+    all.addEventListener('click',function(){var l=left();
+      if(l.length)l.forEach(function(x){x.querySelector('.ans button').click()});
+      else q.forEach(function(x){x.classList.remove('open');x.querySelector('.ans button').hidden=false});
+      say();all.focus({preventScroll:true})});
+    gs.addEventListener('click',function(){setTimeout(say)});
+    gs.parentNode.insertBefore(all,gs.nextSibling)}
+
+  /* 7 הסרגל: לחיצה על מספר, פס מלא עד הנקודה */
+  var i=D.getElementById('lab-i'),k=D.querySelector('#lab .tick'),a=D.getElementById('lab-a');
+  if(i&&k){var n=A('span',k);k.classList.add('bt-t');
+    n.forEach(function(s,j){var c=mk('i','',s.textContent);s.textContent='';s.appendChild(c);
+      s.addEventListener('click',function(){if(+i.value===j)return;i.value=j;i.dispatchEvent(new Event('input',{bubbles:true}))})});
+    var dr=function(){var v=+i.value;n.forEach(function(s,j){s.classList.toggle('bt-on',j===v)});
+      i.style.setProperty('--bt-v',v*20+'%');if(!v&&a)a.textContent='אפשר גם ללחוץ על מספר'};
+    i.addEventListener('input',dr);dr()}
+
+  /* 8 שמות לקבוצות המתגים */
+  [['.vwb','סוג הגרף'],['#ct','תעודה'],['.stg','שלבי השנה']].forEach(function(x){var e=D.querySelector(x[0]);if(e&&!e.getAttribute('role')){e.setAttribute('role','group');e.setAttribute('aria-label',x[1])}});
+  A('.deep .chs').forEach(function(e){e.setAttribute('role','group');e.setAttribute('aria-label','נושאים')});
+})();
+
+
+/* גלילה והתמצאות: שורת פרקים אחת, התקדמות בפרק, והצעה קצרה של רשימות המניות */
+(function(){
+  var D=document,A=function(s,r){return [].slice.call((r||D).querySelectorAll(s))},nv=D.getElementById('nv'),bar=D.querySelector('.mm-bar');
+
+  // הפס העליון נגלל בטלפון, ולכן לא נספר בגובה שהסיפור משאיר למעלה
+  if(bar){var H=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'offsetHeight').get;
+    Object.defineProperty(bar,'offsetHeight',{configurable:true,get:function(){return getComputedStyle(bar).position==='sticky'?H.call(bar):0}})}
+
+  // תוויות קצרות בטלפון: "הסקטורים" נשאר בקוד, וה"א הידיעה מוסתרת ב־CSS
+  if(nv){
+    var as=A('.nvs a',nv),ss=as.map(function(a){return D.getElementById(a.hash.slice(1))});
+    as.forEach(function(a){var t=a.firstChild;if(t&&t.nodeType===3&&t.nodeValue.charAt(0)==='ה'){var h=D.createElement('span');h.className='sc-h';h.textContent='ה';t.nodeValue=t.nodeValue.slice(1);a.insertBefore(h,t)}});
+    var mq=matchMedia('(max-width:759px),(max-height:500px)'),tick=0,last='',draw=function(){tick=0;if(!mq.matches)return;
+      var i=as.findIndex(function(a){return a.classList.contains('on')}),e=ss[i];if(!e)return;
+      var r=e.getBoundingClientRect(),y=innerHeight*.38,left=D.documentElement.scrollHeight-innerHeight-scrollY,
+          p=i<ss.length-1?(y-r.top)/r.height:(y-r.top)/(y-r.top+Math.max(0,left)),v=i+'|'+Math.max(.04,Math.min(1,p)).toFixed(2);
+      if(v!==last){last=v;as[i].style.setProperty('--sc-p',v.split('|')[1])}},
+      ask=function(){if(!tick)tick=requestAnimationFrame(draw)};
+    addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);D.addEventListener('toggle',ask,true);ask();
+  }
+
+  // גלילה שמתחילה על הגרף לא מחליפה את המספר למעלה. גרירה הצידה או החזקה כן
+  var cv=D.getElementById('cv');
+  if(cv){var x,y,live=false,tm=0,box=cv.parentNode,end=function(e){if(e.pointerType!=='touch'||e.target!==cv&&!cv.contains(e.target))return;clearTimeout(tm);if(!live)e.stopPropagation();else if(e.type!=='pointerleave')setTimeout(function(){live=false},0)};
+    box.addEventListener('pointerdown',function(e){if(e.pointerType!=='touch'||!cv.contains(e.target))return;
+      live=false;x=e.clientX;y=e.clientY;e.stopPropagation();clearTimeout(tm);
+      tm=setTimeout(function(){live=true;cv.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y,pointerType:'touch'}))},260)},true);
+    box.addEventListener('pointermove',function(e){if(e.pointerType!=='touch'||live||!cv.contains(e.target))return;
+      var dx=Math.abs(e.clientX-x),dy=Math.abs(e.clientY-y);if(dx>6&&dx>dy){clearTimeout(tm);live=true}else{if(dy>6)clearTimeout(tm);e.stopPropagation()}},true);
+    ['pointerup','pointercancel','pointerleave'].forEach(function(t){box.addEventListener(t,end,true)})}
+
+  // גלילה שמתחילה על הסרגל לא מזיזה אותו: הערך חוזר למקומו
+  var sl=D.getElementById('lab-i');
+  if(sl){var v0=null,wait=false,x0,y0,par=sl.parentNode,say=function(){wait=false;sl.dispatchEvent(new Event('input',{bubbles:true}))};
+    par.addEventListener('input',function(e){if(wait)e.stopPropagation()},true);
+    sl.addEventListener('pointerdown',function(e){if(e.pointerType==='touch'){v0=sl.value;wait=true;x0=e.clientX;y0=e.clientY}});
+    sl.addEventListener('pointermove',function(e){var dx=Math.abs(e.clientX-x0);if(wait&&dx>6&&dx>Math.abs(e.clientY-y0))say()});
+    sl.addEventListener('pointerup',function(){if(wait)setTimeout(say,0)});
+    sl.addEventListener('pointercancel',function(){if(v0!==null){sl.value=v0;v0=null;say()}})}
+
+  // חמש ראשונות גלויות, השאר בלחיצה. המצב נשמר בין "עלו" ל"ירדו"
+  A('.mvx').forEach(function(m,mi){
+    var bs=[],set=function(on){m.classList.toggle('sc-all',on);bs.forEach(function(b){b.setAttribute('aria-expanded',on);b.textContent=on?'פחות מניות':'עוד '+b.dataset.n+' מניות'})};
+    A('ol',m).forEach(function(o,i){var n=o.children.length-5;if(n<2)return;o.classList.add('sc-f');if(!o.id)o.id='sc-ol'+mi+i;
+      var b=D.createElement('button');b.type='button';b.className='sc-mr';b.dataset.n=n;b.setAttribute('aria-controls',o.id);
+      b.onclick=function(){var on=!m.classList.contains('sc-all'),t=b.getBoundingClientRect().top;set(on);
+        if(!on)scrollBy({top:b.getBoundingClientRect().top-t,behavior:'instant'})};    // בסגירה הכפתור נשאר מתחת לאצבע
+      o.parentNode.insertBefore(b,o.nextSibling);bs.push(b)});
+    set(false)});
 })();
 
 </script>
