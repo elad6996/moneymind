@@ -484,8 +484,8 @@ def refresh_bars():
             frag = BeautifulSoup(SHARE_BTN, "html.parser")
             (pdf.insert_before(frag) if pdf else nav.append(frag)); changed = True
         head = soup.head
-        if head is not None and not head.find("script", src=re.compile(r"assets/share\.js$")):
-            head.append(BeautifulSoup('<script src="../../assets/share.js" defer></script>', "html.parser")); changed = True
+        if head is not None and not head.find("script", src=re.compile(r"assets/share\.js")):
+            head.append(BeautifulSoup('<script src="../../assets/share.js?v=2" defer></script>', "html.parser")); changed = True
         if changed:
             out = str(soup)
             if not out.lstrip().lower().startswith("<!doctype"):
