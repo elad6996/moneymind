@@ -85,6 +85,7 @@ CSS = """
 .nw-d[open]>summary::after{content:"−"}
 .nw-d>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .nw-d>div{padding:0 12px 13px;border-top:1px solid var(--ln)}
+.nw-o.nw-d{margin:16px 0 0}.nw-o.nw-d>ul{border-top:1px solid var(--ln)}.nw-o.nw-d li:first-child{border-top:0}
 .nw-d .nw-f div,.nw-d .nw-p{background:var(--panel)}
 .nw-o{margin:16px 0 0;border:1px solid var(--ln);border-radius:12px;background:var(--panel)}
 .nw-o summary{cursor:pointer;padding:13px 15px;font:600 16px/1.3 Rubik,Heebo,sans-serif;color:var(--ink)}
@@ -188,7 +189,7 @@ def section(s):
     two = "two" if L.get("cards") and S.get("cards") else "one"
     out = ""
     if s.get("out"):
-        out = ('<details class="nw-o"><summary>מה נבדק ונשאר בחוץ</summary><ul>'
+        out = (f'<details class="nw-o{" nw-d" if s.get("fold") else ""}"><summary>מה נבדק ונשאר בחוץ</summary><ul>'
                + "".join(f"<li><b><bdi>{html.escape(t)}</bdi></b> · {iso(w)}</li>" for t, w in s["out"]) + "</ul></details>")
     return (f'<section class="band sec nw" data-movers="1"><style>{CSS}</style><div class="wrap"><h2>🧭 זזות על חדשות: {iso(s["title"])}</h2>'
             f'<p class="nw-sub">נכון ל־{iso(s["asof"])}</p><div class="nw-g {two}">'

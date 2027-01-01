@@ -15,6 +15,8 @@ spec.json (**bold** allowed; numbers and Latin words are isolated automatically)
               "n": [["צפי", "55.0"], ["קודם", "55.4"]],   # forecast and previous, as chips
               "p": "one short line, only if needed"}]
  }],
+ # the quieter days in the middle of a long week go behind one button, in their place:
+ #   {"more": "שלישי עד חמישי: ISM, JOLTS, ADP", "days": [ ...days as above... ]}
  "fed": {"date": "26–27.1", "h": "החלטת הריבית הבאה", "n": [["להעלאה", "85%"]]}   # optional
 }
 """
@@ -51,6 +53,7 @@ CSS = """
 .ag-d.big .ag-b{background:color-mix(in srgb,var(--warn) 20%,transparent);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
 .ag-d.big .ag-b b,.ag-d.big li:first-child .ag-t b{color:var(--warn)}
 .ag-d.fed .ag-b b{font-size:16px}
+.ag-m{margin:0;grid-column:1/-1}.ag-m .mb{padding:12px 0 0;border-top:0}.ag-m[open]{border-color:transparent;background:none}
 @media(min-width:900px){.agw{grid-template-columns:repeat(2,minmax(0,1fr))}.ag-d{grid-template-columns:88px minmax(0,1fr)}}
 """
 
@@ -73,6 +76,9 @@ def item(i):
 
 
 def day(d, cls=""):
+    if d.get("more"):   # uses the page's own fold button (.more / .mb)
+        return (f'<details class="more ag-m"><summary><span>{iso(d["more"])}</span></summary><div class="mb"><div class="agw">'
+                + "\n".join(day(x) for x in d["days"]) + "</div></div></details>")
     return (f'<div class="ag-d {d.get("cls", cls)}"><div class="ag-b"><small>{html.escape(d["day"])}</small>'
             f'<b class="n">{html.escape(d["date"])}</b></div><ul>{"".join(item(i) for i in d["items"])}</ul></div>')
 
