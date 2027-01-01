@@ -398,6 +398,28 @@ def fix_stack(html):
     return _STACK_COL.sub(r"\1minmax(min-content,1fr)", html)
 
 
+_LD = re.compile(r"light-dark\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*((?:[^(),]|\([^()]*\))+?)\s*\)")
+
+
+def old_phone_colors(html):
+    """Phones without light-dark() (iPhone before iOS 17.5, old Android browsers) lose every color and the chart candles.
+    Repeats the page's own colors for them as plain values, dark by default. Newer phones skip the block."""
+    html = re.sub(r'<style id="mm-oldcolors">.*?</style>\n?', "", html, flags=re.S)
+    dark, light = [], []
+    for css in re.findall(r"<style\b[^>]*>(.*?)</style>", html, flags=re.S | re.I):
+        css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+        for sel, body in re.findall(r"([^{}]+)\{([^{}]*light-dark\([^{}]*)\}", css):
+            dec = ";".join(d.strip() for d in re.split(r";", body) if "light-dark(" in d)
+            sels = [x.strip() for x in sel.split(",")]
+            dark.append(f"{','.join(sels)}{{{_LD.sub(lambda m: m.group(2), dec)}}}")
+            lit = [x.replace(":root", ":root[data-theme=light]", 1) if x.startswith(":root") else f":root[data-theme=light] {x}" for x in sels]
+            light.append(f"{','.join(lit)}{{{_LD.sub(lambda m: m.group(1), dec)}}}")
+    if not dark:
+        return html
+    block = "@supports not (color:light-dark(#000,#fff)){" + "".join(dark + light) + "}"
+    return html.replace("</head>", f'<style id="mm-oldcolors">{block}</style>\n</head>', 1)
+
+
 def set_theme(html, up):
     """Adds the dark default and the theme files to a full page. Safe to run again; the content is not touched."""
     def tag(m):
@@ -554,7 +576,7 @@ def clean_page(raw, item, has_pdf):
     out = str(soup)
     if not out.lstrip().lower().startswith("<!doctype"):
         out = "<!doctype html>\n" + out
-    return fix_stack(set_theme(out, "../../"))
+    return old_phone_colors(fix_stack(set_theme(out, "../../")))
 
 
 # ---------------------------------------------------------------- rendering helpers
