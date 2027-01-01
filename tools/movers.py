@@ -193,7 +193,7 @@ def section(s):
                + "".join(f"<li><b><bdi>{html.escape(t)}</bdi></b> · {iso(w)}</li>" for t, w in s["out"]) + "</ul></details>")
     return (f'<section class="band sec nw" data-movers="1"><style>{CSS}</style><div class="wrap"><h2>🧭 זזות על חדשות: {iso(s["title"])}</h2>'
             f'<p class="nw-sub">נכון ל־{iso(s["asof"])}</p><div class="nw-g {two}">'
-            f'{side(L, "L", "▲ צד הלונג: חדשה חיובית", s.get("fold"))}{side(S, "S", "▼ צד השורט: חדשה שלילית", s.get("fold"))}</div>{out}</div></section>')
+            f'{side(L, "L", "▲ חדשה חיובית", s.get("fold"))}{side(S, "S", "▼ חדשה שלילית", s.get("fold"))}</div>{out}</div></section>')
 
 
 def replace_in(page, new):
